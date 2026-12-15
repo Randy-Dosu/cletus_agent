@@ -728,6 +728,16 @@ export default function ChatPage() {
       )}
       <span className="sr-only" role="status" aria-live="polite">{micAnnounce}</span>
 
+      {messages.length > 0 && !busy && !pendingApproval && (
+        <div className="row" style={{ marginTop: 8, marginBottom: 8, gap: 10 }}>
+          <button type="button" className="btn-link tiny" onClick={makePlan} disabled={busy}>
+            <Plus width={13} height={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 3 }} />
+            {lang === "es" ? "Convertir en plan con pasos" : "Turn this into a plan with steps"}
+          </button>
+          <span className="tiny muted">{lang === "es" ? "Verás cada paso y podrás detenerlo." : "You will see each step and can stop it."}</span>
+        </div>
+      )}
+
       <form className="composer" onSubmit={send}>
         <label htmlFor="chat-input" className="sr-only">{t("chat.placeholder")}</label>
         <textarea
@@ -761,15 +771,6 @@ export default function ChatPage() {
           {t("common.send")}
         </button>
       </form>
-      {messages.length > 0 && !busy && !pendingApproval && (
-        <div className="row" style={{ marginTop: 8, gap: 10 }}>
-          <button type="button" className="btn-link tiny" onClick={makePlan} disabled={busy}>
-            <Plus width={13} height={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 3 }} />
-            {lang === "es" ? "Convertir en plan con pasos" : "Turn this into a plan with steps"}
-          </button>
-          <span className="tiny muted">{lang === "es" ? "Verás cada paso y podrás detenerlo." : "You will see each step and can stop it."}</span>
-        </div>
-      )}
 
       {/* History sheet */}
       {historyOpen && (
