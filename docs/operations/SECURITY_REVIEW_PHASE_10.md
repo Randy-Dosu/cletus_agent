@@ -43,6 +43,6 @@ This is an internal adversarial review run against the codebase and test suite; 
 - Live Supabase RLS is unverified here (migrations + policies are written; validated only by review, not against a live project).
 - Account lockout state is per-process in-memory (resets on deploy); acceptable for single-instance MVP, move to store/Redis for multi-instance.
 - Rate limiting is in-memory per instance; edge/CDN rate limiting recommended in cloud mode.
-- CSP allows `'unsafe-inline'` for Next.js hydration scripts and inline styles; tighten with nonces when moving to a custom server.
+- CSP allows `'unsafe-inline'` for Next.js hydration scripts and inline styles; tighten with nonces when moving to a custom server. In production builds `frame-ancestors 'none'` + `X-Frame-Options: DENY` are sent; non-production builds allow embedding so the workspace live preview can render, while still blocking plugins/objects and restricting `connect-src`.
 - Desktop agent installer signing and update channel are documented but not built in this Linux sandbox.
-- Dependency audit: two moderate advisories from `next→postcss` with no fix available at the pinned Next version; reviewed as low practical risk (build-time PostCSS, no user input).
+- Dependency audit: resolved. `postcss` (HIGH advisories, plus a moderate transitive one) was pinned to the patched `8.5.35` via a root npm override; `npm audit` now reports **0 vulnerabilities**. Verified `npm ls postcss` resolves a single deduped `8.5.35` for both Next and Vite.

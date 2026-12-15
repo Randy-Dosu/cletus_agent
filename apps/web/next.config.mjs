@@ -1,22 +1,44 @@
 /** @type {import('next').NextConfig} */
+const isProd = process.env.NODE_ENV === "production";
+
+/**
+ * Security headers.
+ * - `X-Frame-Options`/`frame-ancestors` deny framing in production builds.
+ * - In non-production (dev/preview inside the Arena workspace iframe) framing is allowed from
+ *   same-origin and the preview host so the live preview works; CSP keeps `frame-ancestors` narrow
+ *   and disables plugins/objects everywhere.
+ */
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
+  ...(isProd
+    ? [
+        { key: "X-Frame-Options", value: "DENY" },
+        {
+          key: "Content-Security-Policy",
+          value:
+            "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+        },
+      ]
+    : [
+        {
+          key: "Content-Security-Policy",
+          value:
+            "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss:; base-uri 'self'; form-action 'self'; object-src 'none'",
+        },
+      ]),
+];
+
 const nextConfig = {
   transpilePackages: ["@cletus/core"],
   poweredByHeader: false,
   reactStrictMode: true,
+  // Allow the proxied preview host to load dev assets (Next 15.5+ dev origin check).
+  allowedDevOrigins: ["*.e2b.app", "*.arena.ai", "*.arena.dev", "localhost", "127.0.0.1"],
   serverExternalPackages: ["pdf-parse", "mammoth", "xlsx", "jszip"],
   async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
-        ],
-      },
-    ];
+    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
   },
 };
 

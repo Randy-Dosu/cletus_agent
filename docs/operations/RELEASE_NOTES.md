@@ -21,7 +21,8 @@
 - WhatsApp/Instagram personal-account automation intentionally not offered (requires business API eligibility).
 - Browser automation is not included; desktop app is a headless Node agent (Electron shell and Windows installer signing pending a Windows build environment).
 - Live Supabase RLS validation and an external penetration test are pending a live environment.
-- Two moderate `npm audit` advisories transitively via `next → postcss` (no fix at pinned version; build-time only).
+- `npm audit` currently reports **0 vulnerabilities** (patched `postcss` 8.5.35 pinned via a root npm override).
+- Security headers in non-production builds allow same-origin preview embedding; production builds send `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
 
 **Upgrade / rollback**
 - Migrations `0001`–`0003` are additive. Rollback = redeploy the previous commit (no destructive down-migrations).
