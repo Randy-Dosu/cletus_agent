@@ -7,7 +7,7 @@ export type Lang = "en" | "es";
 
 type Dict = Record<string, { en: string; es: string }>;
 
-export const STRINGS: Dict = {
+export const STRINGS = {
   // Navigation
   "nav.chat": { en: "Chat", es: "Chat" },
   "nav.tasks": { en: "Tasks", es: "Tareas" },
@@ -271,20 +271,32 @@ export const STRINGS: Dict = {
 
   // Files
   "files.title": { en: "Files", es: "Archivos" },
+  "files.beta": { en: "Beta", es: "Beta" },
   "files.used": { en: "{used} of {total} used", es: "{used} de {total} usados" },
   "files.dropTitle": { en: "Drop a file here or choose one", es: "Suelta un archivo aquí o elige uno" },
-  "files.dropSub": { en: "PDF, DOCX, TXT, Markdown, CSV · up to 10 MB", es: "PDF, DOCX, TXT, Markdown, CSV · hasta 10 MB" },
+  "files.dropSub": { en: "PDF, DOCX, TXT, Markdown, CSV, JSON, ZIP · up to 10 MB per file", es: "PDF, DOCX, TXT, Markdown, CSV, JSON, ZIP · hasta 10 MB por archivo" },
+  "files.choose": { en: "Choose files", es: "Elegir archivos" },
+  "files.betaNote": { en: "File uploads are in beta. You can upload files up to 10 MB each.", es: "La subida de archivos está en fase beta. Puedes subir archivos de hasta 10 MB cada uno." },
+  "files.privacyNote": { en: "Your files are private to your account.", es: "Tus archivos son privados en tu cuenta." },
   "files.search": { en: "Search your files", es: "Buscar en tus archivos" },
+  "files.tooLarge": { en: "{name} is too large. The maximum size is 10 MB per file.", es: "{name} es demasiado grande. El tamaño máximo es de 10 MB por archivo." },
+  "files.quotaFull": { en: "Storage full ({used} of {quota} used). Remove a file before uploading.", es: "Almacenamiento lleno ({used} de {quota} usados). Elimina un archivo antes de subir otro." },
+  "files.unsupportedType": { en: "Unsupported file type: {name}. Choose PDF, DOCX, TXT, Markdown, CSV, JSON, or ZIP.", es: "Tipo de archivo no admitido: {name}. Elige PDF, DOCX, TXT, Markdown, CSV, JSON o ZIP." },
   "files.ready": { en: "Ready", es: "Listo" },
   "files.checking": { en: "Checking", es: "Comprobando" },
   "files.notSupported": { en: "Not supported", es: "No admitido" },
-  "files.uploading": { en: "Uploading", es: "Subiendo" },
+  "files.uploading": { en: "Uploading {pct}%", es: "Subiendo {pct}%" },
   "files.processing": { en: "Processing", es: "Procesando" },
+  "files.passwordHint": { en: "Password-protected files cannot be read. Upload an unlocked copy.", es: "No se pueden leer archivos protegidos con contraseña. Sube una copia desbloqueada." },
+  "files.corruptHint": { en: "This file appears damaged. Try uploading another copy.", es: "Este archivo parece estar dañado. Prueba a subir otra copia." },
+  "files.parseFailed": { en: "Could not read this file. Try another supported file.", es: "No se pudo leer este archivo. Prueba con otro archivo admitido." },
   "files.uploaded": { en: "Uploaded", es: "Subido" },
   "files.remove": { en: "Remove", es: "Quitar" },
   "files.summarise": { en: "Summarise", es: "Resumir" },
-  "files.noFiles": { en: "No files yet. Upload a document to get started.", es: "Aún no hay archivos. Sube un documento para empezar." },
+  "files.noFiles": { en: "No files yet", es: "Aún no hay archivos" },
+  "files.emptySub": { en: "Upload a document to get started.", es: "Sube un documento para empezar." },
   "files.noMatch": { en: "No files match your search.", es: "Ningún archivo coincide con la búsqueda." },
+  "files.noMatchSub": { en: "Try a different filename or clear the search.", es: "Prueba con otro nombre de archivo o borra la búsqueda." },
   "files.uploadNote": { en: "Uploaded. Nothing runs until you choose an instruction.", es: "Subido. Nada se ejecuta hasta que elijas una instrucción." },
   "files.scannedHint": { en: "Scanned image. Upload a version with selectable text.", es: "Imagen escaneada. Sube una versión con texto seleccionable." },
   "files.askPlaceholder": { en: "Ask a question about this document", es: "Haz una pregunta sobre este documento" },
@@ -294,7 +306,7 @@ export const STRINGS: Dict = {
   "files.reviewApproval": { en: "Review", es: "Revisar" },
   "files.deleteTitle": { en: "Remove this file?", es: "¿Quitar este archivo?" },
   "files.deleteBody": { en: "The file and its extracted text are removed. This cannot be undone.", es: "Se eliminan el archivo y su texto extraído. No se puede deshacer." },
-  "files.quota": { en: "500 MB storage per person", es: "500 MB de almacenamiento por persona" },
+  "files.quota": { en: "{used} of {quota} used", es: "{used} de {quota} usados" },
 
   // Activity
   "activity.title": { en: "Activity", es: "Actividad" },
@@ -410,7 +422,7 @@ export const STRINGS: Dict = {
   "public.tagline": { en: "Your permission-governed personal AI assistant", es: "Tu asistente personal de IA con control de permisos" },
   "public.signIn": { en: "Sign in", es: "Iniciar sesión" },
   "public.openWorkspace": { en: "Open workspace", es: "Abrir espacio de trabajo" },
-};
+} satisfies Dict;
 
 export type TranslationKey = keyof typeof STRINGS;
 

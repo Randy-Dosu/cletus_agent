@@ -1,4 +1,7 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { uiLabel } from "@/lib/ui-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface VoiceAsset {
@@ -23,6 +26,7 @@ type SpeechRecognitionLike = {
 };
 
 export default function VoicePage() {
+  const { lang } = usePrefs();
   const [language, setLanguage] = useState<"en" | "es">("en");
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -105,7 +109,7 @@ export default function VoicePage() {
     const conv = await convRes.json().catch(() => ({}));
     if (!convRes.ok) {
       setBusy(false);
-      setError(conv?.error?.message || "Could not start conversation");
+      setError(conv?.error?.message || pageLabel("Could not start conversation", lang));
       return;
     }
     const res = await fetch(`/api/conversations/${conv.conversation.id}/messages`, {
@@ -116,7 +120,7 @@ export default function VoicePage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message || "Could not send transcript");
+      setError(data?.error?.message || pageLabel("Could not send transcript", lang));
       return;
     }
     setNotice(data.status === "approval_required" ? "Sent — sensitive content paused for approval in Approvals." : "Sent to assistant. Open the Assistant page to see the reply.");
@@ -141,10 +145,10 @@ export default function VoicePage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message || "Upload failed");
+      setError(data?.error?.message || pageLabel("Upload failed", lang));
       return;
     }
-    setNotice("Owner voice asset stored privately (owner-only).");
+    setNotice(pageLabel("Owner voice asset stored privately (owner-only).", lang));
     setSample(null);
     setConsentName("");
     setOwnership(false);
@@ -152,7 +156,7 @@ export default function VoicePage() {
   }
 
   async function deleteAsset(id: string) {
-    if (!confirm("Delete this voice asset and its stored sample?")) return;
+    if (!confirm(pageLabel("Delete this voice asset and its stored sample?", lang))) return;
     await fetch(`/api/voice-assets/${id}`, { method: "DELETE" });
     loadAssets();
   }
@@ -161,9 +165,9 @@ export default function VoicePage() {
     <div>
       <div className="page-head">
         <div>
-          <div className="phase">Voice</div>
-          <h1 className="page-title">Voice &amp; speech</h1>
-          <div className="page-sub">On-device speech input/output in English and Spanish. Recording is always visibly indicated; you can stop at any time.</div>
+          <div className="phase">{pageLabel("Voice", lang)}</div>
+          <h1 className="page-title">{pageLabel("Voice &amp; speech", lang)}</h1>
+          <div className="page-sub">{pageLabel("On-device speech input/output in English and Spanish. Recording is always visibly indicated; you can stop at any time.", lang)}</div>
         </div>
         <select className="inline-input" value={language} onChange={(e) => setLanguage(e.target.value as "en" | "es")} style={{ width: 140 }}>
           <option value="en">English</option>
@@ -175,58 +179,57 @@ export default function VoicePage() {
       {notice && <div className="banner banner-ok" style={{ marginBottom: 12 }}>{notice}</div>}
 
       <div className="card">
-        <h3>Voice input</h3>
-        {!supported && <p className="small muted">Speech recognition is not available in this browser; text input remains available everywhere.</p>}
+        <h3>{pageLabel("Voice input", lang)}</h3>
+        {!supported && <p className="small muted">{pageLabel("Speech recognition is not available in this browser; text input remains available everywhere.", lang)}</p>}
         <div className="row">
           <button className={`btn ${recording ? "btn-danger" : "btn-primary"}`} onClick={recording ? stopRecording : startRecording} disabled={!supported}>
-            {recording ? "Stop recording" : "Start voice input"}
+            {recording ? pageLabel("Stop recording", lang) : pageLabel("Start voice input", lang)}
           </button>
-          {recording && <span className="badge badge-danger">● recording</span>}
-          <button className="btn" onClick={speak} disabled={!transcript.trim()}>Speak transcript</button>
-          <button className="btn" onClick={sendToAssistant} disabled={!transcript.trim() || busy}>Send to assistant</button>
+          {recording && <span className="badge badge-danger">{pageLabel("● recording", lang)}</span>}
+          <button className="btn" onClick={speak} disabled={!transcript.trim()}>{pageLabel("Speak transcript", lang)}</button>
+          <button className="btn" onClick={sendToAssistant} disabled={!transcript.trim() || busy}>{pageLabel("Send to assistant", lang)}</button>
         </div>
-        <textarea className="mt-2" placeholder="Transcript appears here…" value={transcript} onChange={(e) => setTranscript(e.target.value)} />
-        <p className="tiny muted">Browser speech recognition runs on-device in supported browsers; no audio is uploaded by this page.</p>
+        <textarea className="mt-2" placeholder={pageLabel("Transcript appears here…", lang)} value={transcript} onChange={(e) => setTranscript(e.target.value)} />
+        <p className="tiny muted">{pageLabel("Browser speech recognition runs on-device in supported browsers; no audio is uploaded by this page.", lang)}</p>
       </div>
 
       <div className="card">
-        <h3>Owner voice assets</h3>
+        <h3>{pageLabel("Owner voice assets", lang)}</h3>
         <p className="small muted">
-          Cloning is limited to the owner&apos;s own voice. Samples are stored privately (owner-only bucket) with an explicit consent record and can be deleted at any time.
-        </p>
+          {pageLabel("Cloning is limited to the owner&apos;s own voice. Samples are stored privately (owner-only bucket) with an explicit consent record and can be deleted at any time.", lang)}{" "}</p>
         {assets && assets.length > 0 ? (
           <table>
-            <thead><tr><th>Asset</th><th>Language</th><th>Status</th><th>Consent</th><th></th></tr></thead>
+            <thead><tr><th>{pageLabel("Asset", lang)}</th><th>{pageLabel("Language", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("Consent", lang)}</th><th></th></tr></thead>
             <tbody>
               {assets.map((a) => (
                 <tr key={a.id}>
                   <td><strong>{a.name}</strong></td>
                   <td><span className="badge">{a.language}</span></td>
-                  <td><span className="badge badge-ok">{a.status}</span></td>
+                  <td><span className="badge badge-ok">{uiLabel(a.status, lang)}</span></td>
                   <td className="tiny">{a.consentRecord ? `${a.consentRecord.confirmedByName} · ${new Date(a.consentRecord.confirmedAt).toLocaleDateString()}` : "—"}</td>
-                  <td className="right"><button className="btn btn-sm btn-danger" onClick={() => deleteAsset(a.id)}>Delete</button></td>
+                  <td className="right"><button className="btn btn-sm btn-danger" onClick={() => deleteAsset(a.id)}>{pageLabel("Delete", lang)}</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <p className="muted small">No voice assets yet.</p>
+          <p className="muted small">{pageLabel("No voice assets yet.", lang)}</p>
         )}
 
         <form onSubmit={uploadSample} className="mt-2">
           <div className="row">
-            <div className="field grow"><label htmlFor="v-name">Asset name</label><input id="v-name" value={assetName} onChange={(e) => setAssetName(e.target.value)} required /></div>
-            <div className="field grow"><label htmlFor="v-consent">Your full name (consent)</label><input id="v-consent" value={consentName} onChange={(e) => setConsentName(e.target.value)} required /></div>
+            <div className="field grow"><label htmlFor="v-name">{pageLabel("Asset name", lang)}</label><input id="v-name" value={assetName} onChange={(e) => setAssetName(e.target.value)} required /></div>
+            <div className="field grow"><label htmlFor="v-consent">{pageLabel("Your full name (consent)", lang)}</label><input id="v-consent" value={consentName} onChange={(e) => setConsentName(e.target.value)} required /></div>
           </div>
           <div className="field">
-            <label htmlFor="v-file">Audio sample (audio/*)</label>
+            <label htmlFor="v-file">{pageLabel("Audio sample (audio/*)", lang)}</label>
             <input id="v-file" type="file" accept="audio/*" onChange={(e) => setSample(e.target.files?.[0] || null)} />
           </div>
           <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}>
             <input type="checkbox" checked={ownership} onChange={(e) => setOwnership(e.target.checked)} style={{ width: "auto", marginTop: 4 }} />
-            <span>{statement || "I confirm this sample is my own voice and I consent to private owner-only storage."}</span>
+            <span>{statement || pageLabel("I confirm this sample is my own voice and I consent to private owner-only storage.", lang)}</span>
           </label>
-          <button className="btn btn-primary mt-2" disabled={busy || !ownership || !sample}>Upload owner voice sample</button>
+          <button className="btn btn-primary mt-2" disabled={busy || !ownership || !sample}>{pageLabel("Upload owner voice sample", lang)}</button>
         </form>
       </div>
     </div>

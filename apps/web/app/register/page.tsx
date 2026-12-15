@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthLangSwitch, AuthShell, AuthTitle } from "@/components/AuthShell";
+import { pageLabel } from "@/lib/page-labels";
 import { usePrefs } from "@/components/Prefs";
 import type { RegisterOwnerInput } from "@cletus/core";
 import { buildRegistrationPayload } from "@/lib/registration";
@@ -33,12 +34,12 @@ function RegisterInner() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error?.message || "Could not create account");
+        setError(data?.error?.message || pageLabel("Could not create account", lang));
         return;
       }
       router.push("/login?registered=1");
     } catch {
-      setError("The service did not respond. Try again.");
+      setError(pageLabel("The service did not respond. Try again.", lang));
     } finally {
       setBusy(false);
     }
@@ -48,7 +49,7 @@ function RegisterInner() {
     <>
       <AuthTitle>{t("auth.createOwner")}</AuthTitle>
       <p className="auth-sub">
-        The first account owns the workspace. Invited trusted users join through an invitation link instead.
+        {pageLabel("The first account owns the workspace. Invited trusted users join through an invitation link instead.", lang)}
       </p>
       <form onSubmit={submit}>
         <div className="field"><label htmlFor="name">{t("settings.displayName")}</label><input id="name" autoComplete="name" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required /></div>
@@ -68,7 +69,7 @@ function RegisterInner() {
           </div>
         </div>
         {error && <div className="banner banner-danger" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
-        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Creating…" : t("auth.createOwner")}</button>
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? pageLabel("Creating…", lang) : t("auth.createOwner")}</button>
       </form>
       <div className="auth-meta-row">
         <a href="/login" className="btn-link">{t("auth.title")}</a>

@@ -1,4 +1,6 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 interface Scope { scope: string; label: string; access: string }
@@ -9,6 +11,7 @@ interface IntegrationRow {
 }
 
 export default function IntegrationsPage() {
+  const { lang } = usePrefs();
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [integrations, setIntegrations] = useState<IntegrationRow[]>([]);
   const [tokens, setTokens] = useState<Record<string, string>>({});
@@ -23,7 +26,7 @@ export default function IntegrationsPage() {
       setCatalog(data.catalog || []);
       setIntegrations(data.integrations || []);
     } else {
-      setError(data?.error?.message || "Could not load integrations");
+      setError(data?.error?.message || pageLabel("Could not load integrations", lang));
     }
   }, []);
 
@@ -42,7 +45,7 @@ export default function IntegrationsPage() {
     });
     const data = await res.json().catch(() => ({}));
     setBusy(null);
-    if (!res.ok) { setError(data?.error?.message || "Could not start OAuth"); return; }
+    if (!res.ok) { setError(data?.error?.message || pageLabel("Could not start OAuth", lang)); return; }
     window.location.href = data.authorizeUrl;
   }
 
@@ -55,16 +58,16 @@ export default function IntegrationsPage() {
     });
     const data = await res.json().catch(() => ({}));
     setBusy(null);
-    if (!res.ok) { setError(data?.error?.message || "Could not connect"); return; }
-    setNotice("Connected. The token is encrypted at rest and never shown again.");
+    if (!res.ok) { setError(data?.error?.message || pageLabel("Could not connect", lang)); return; }
+    setNotice(pageLabel("Connected. The token is encrypted at rest and never shown again.", lang));
     setTokens({ ...tokens, [connectorId]: "" });
     load();
   }
 
   async function revoke(id: string) {
-    if (!confirm("Revoke this integration? Stored tokens will be deleted and future actions will fail until reconnected.")) return;
+    if (!confirm(pageLabel("Revoke this integration? Stored tokens will be deleted and future actions will fail until reconnected.", lang))) return;
     const res = await fetch("/api/integrations", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
-    if (res.ok) { setNotice("Integration revoked."); load(); }
+    if (res.ok) { setNotice(pageLabel("Integration revoked.", lang)); load(); }
   }
 
   const active = (id: string) => integrations.find((i) => i.provider === id && i.status === "connected");
@@ -73,9 +76,9 @@ export default function IntegrationsPage() {
     <div>
       <div className="page-head">
         <div>
-          <div className="phase">Integrations</div>
-          <h1 className="page-title">Connected apps</h1>
-          <div className="page-sub">Connect approved services with narrow scopes. Tokens are encrypted at rest and never leave the server. Every external write (email, calendar event, GitHub issue) requires your explicit approval of the exact destination and content.</div>
+          <div className="phase">{pageLabel("Integrations", lang)}</div>
+          <h1 className="page-title">{pageLabel("Connected apps", lang)}</h1>
+          <div className="page-sub">{pageLabel("Connect approved services with narrow scopes. Tokens are encrypted at rest and never leave the server. Every external write (email, calendar event, GitHub issue) requires your explicit approval of the exact destination and content.", lang)}</div>
         </div>
       </div>
 
@@ -88,24 +91,24 @@ export default function IntegrationsPage() {
           <div key={c.id} className="card">
             <div className="row between">
               <div>
-                <h3 className="mb-0">{c.label} {conn && <span className="badge badge-ok">connected</span>}</h3>
+                <h3 className="mb-0">{c.label} {conn && <span className="badge badge-ok">{pageLabel("connected", lang)}</span>}</h3>
                 <div className="small muted">{c.description}</div>
               </div>
               <div>
                 {conn ? (
-                  <button className="btn btn-sm btn-danger" onClick={() => revoke(conn.id)}>Revoke</button>
+                  <button className="btn btn-sm btn-danger" onClick={() => revoke(conn.id)}>{pageLabel("Revoke", lang)}</button>
                 ) : c.authType === "oauth2" ? (
                   <button className="btn btn-sm btn-primary" disabled={busy === c.id || !c.configured} onClick={() => startOAuth(c.id)}>
-                    {c.configured ? "Connect with Google" : "Google OAuth not configured"}
+                    {c.configured ? pageLabel("Connect with Google", lang) : pageLabel("Google OAuth not configured", lang)}
                   </button>
                 ) : (
-                  <span className="small muted">Use a fine-grained token below</span>
+                  <span className="small muted">{pageLabel("Use a fine-grained token below", lang)}</span>
                 )}
               </div>
             </div>
 
             <div className="row small mt-1" style={{ gap: 6, flexWrap: "wrap" }}>
-              <span className="muted">Scopes:</span>
+              <span className="muted">{pageLabel("Scopes:", lang)}</span>
               {c.scopes.map((s) => (
                 <span key={s.scope} className={`badge ${s.access === "write" ? "badge-warn" : ""}`} title={s.scope}>{s.label} ({s.access})</span>
               ))}
@@ -113,7 +116,7 @@ export default function IntegrationsPage() {
 
             {conn && (
               <div className="small muted mt-1">
-                Connected{conn.accountEmail ? ` as ${conn.accountEmail}` : ""}{conn.accountId ? ` (${conn.accountId})` : ""}.
+                {pageLabel("Connected", lang)}{conn.accountEmail ? ` as ${conn.accountEmail}` : ""}{conn.accountId ? ` (${conn.accountId})` : ""}.
                 {conn.lastUsedAt ? ` Last used ${new Date(conn.lastUsedAt).toLocaleString()}.` : " Not used yet."}
               </div>
             )}
@@ -127,7 +130,7 @@ export default function IntegrationsPage() {
                   value={tokens[c.id] || ""}
                   onChange={(e) => setTokens({ ...tokens, [c.id]: e.target.value })}
                 />
-                <button className="btn btn-sm btn-primary" disabled={busy === c.id || !(tokens[c.id] || "").trim()} onClick={() => connectToken(c.id)}>Connect token</button>
+                <button className="btn btn-sm btn-primary" disabled={busy === c.id || !(tokens[c.id] || "").trim()} onClick={() => connectToken(c.id)}>{pageLabel("Connect token", lang)}</button>
               </div>
             )}
           </div>
@@ -135,13 +138,13 @@ export default function IntegrationsPage() {
       })}
 
       <div className="card">
-        <h3>Rules</h3>
+        <h3>{pageLabel("Rules", lang)}</h3>
         <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-          <li>External writes (send email, create event, post issue/comment) are created as approvals bound to the exact payload hash; nothing is sent until you approve and execute.</li>
-          <li>Connector API calls go through the outbound gateway: only the connector&apos;s API domains are reachable, redirects are not followed on writes, responses are size- and time-limited.</li>
-          <li>Tokens are stored encrypted with <code>CLETUS_APP_SECRET</code> and are never returned by the API, logged or placed in prompts.</li>
-          <li>Revoking an integration deletes the stored tokens; refresh tokens rotate when the provider issues new ones.</li>
-          <li>WhatsApp Business Platform and Instagram require provider-side business approvals; personal-account automation is intentionally not offered.</li>
+          <li>{pageLabel("External writes (send email, create event, post issue/comment) are created as approvals bound to the exact payload hash; nothing is sent until you approve and execute.", lang)}</li>
+          <li>{pageLabel("Connector API calls go through the outbound gateway: only the connector&apos;s API domains are reachable, redirects are not followed on writes, responses are size- and time-limited.", lang)}</li>
+          <li>{pageLabel("Tokens are stored encrypted with", lang)}{" "}<code>CLETUS_APP_SECRET</code> {pageLabel("and are never returned by the API, logged or placed in prompts.", lang)}</li>
+          <li>{pageLabel("Revoking an integration deletes the stored tokens; refresh tokens rotate when the provider issues new ones.", lang)}</li>
+          <li>{pageLabel("WhatsApp Business Platform and Instagram require provider-side business approvals; personal-account automation is intentionally not offered.", lang)}</li>
         </ul>
       </div>
     </div>

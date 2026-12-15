@@ -1,4 +1,5 @@
 "use client";
+import { uiLabel } from "@/lib/ui-labels";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePrefs } from "@/components/Prefs";
@@ -112,7 +113,7 @@ export function MembersTab() {
                           aria-pressed={m.permissions.includes(p)}
                           onClick={() => togglePermission(m, p)}
                         >
-                          {p}
+                          {uiLabel(p, lang)}
                         </button>
                       ))}
                     </div>
@@ -120,8 +121,8 @@ export function MembersTab() {
                   {m.role === "owner" && <div className="tiny muted" style={{ marginTop: 4 }}>{lang === "es" ? "Todos los permisos (propietario)" : "All permissions (owner)"}</div>}
                 </div>
                 <div className="member-actions">
-                  <span className={`badge ${m.status === "active" ? "badge-ok" : m.status === "revoked" ? "badge-danger" : "badge-warn"}`}>{m.status}</span>
-                  <span className="badge">{m.role.replace("_", " ")}</span>
+                  <span className={`badge ${m.status === "active" ? "badge-ok" : m.status === "revoked" ? "badge-danger" : "badge-warn"}`}>{uiLabel(m.status, lang)}</span>
+                  <span className="badge">{uiLabel(m.role, lang)}</span>
                   {m.role !== "owner" && canInvite && (
                     m.status !== "active" ? (
                       <button type="button" className="btn btn-sm btn-ok" onClick={() => setStatus(m.id, "active")}>{lang === "es" ? "Reactivar" : "Reactivate"}</button>
@@ -158,7 +159,7 @@ export function MembersTab() {
                     aria-pressed={permissions.includes(p)}
                     onClick={() => setPermissions(permissions.includes(p) ? permissions.filter((x) => x !== p) : [...permissions, p])}
                   >
-                    {p}
+                    {uiLabel(p, lang)}
                   </button>
                 ))}
               </div>

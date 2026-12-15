@@ -1,4 +1,5 @@
 "use client";
+import { uiLabel } from "@/lib/ui-labels";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePrefs } from "@/components/Prefs";
@@ -170,7 +171,7 @@ export function VoiceTab() {
               <div key={a.id} className="task-row">
                 <span className="task-text">{a.name}</span>
                 <span className="task-due">{a.language} · {new Date(a.createdAt).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB")}</span>
-                <span className={`status ${a.status === "active" ? "status-ok" : "status-muted"}`}>{a.status}</span>
+                <span className={`status ${a.status === "active" ? "status-ok" : "status-muted"}`}>{uiLabel(a.status, lang)}</span>
                 <button type="button" className="btn-link danger-link" onClick={() => deleteAsset(a.id)}>{t("common.delete")}</button>
               </div>
             ))}

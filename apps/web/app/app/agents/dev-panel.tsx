@@ -1,9 +1,13 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { uiLabel } from "@/lib/ui-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 interface DevAction { id: string; repo: string; branch?: string | null; command: string; kind: string; status: string; approvalId?: string | null; outputSummary?: string | null; createdAt: string }
 
 export function DevWorkflowPanel() {
+  const { lang } = usePrefs();
   const [allowlist, setAllowlist] = useState<Array<{ id: string; command: string; label: string; description: string }>>([]);
   const [actions, setActions] = useState<DevAction[]>([]);
   const [repo, setRepo] = useState("");
@@ -50,20 +54,19 @@ export function DevWorkflowPanel() {
 
   return (
     <div className="card">
-      <h3>Developer workflow</h3>
+      <h3>{pageLabel("Developer workflow", lang)}</h3>
       <div className="small muted" style={{ marginBottom: 10 }}>
-        Only predefined allowlisted test commands run without approval. Install, push and deploy always create an exact approval request. Forbidden patterns (shell pipes to sh, sudo, rm -rf, …) are rejected outright.
-      </div>
+        {pageLabel("Only predefined allowlisted test commands run without approval. Install, push and deploy always create an exact approval request. Forbidden patterns (shell pipes to sh, sudo, rm -rf, …) are rejected outright.", lang)}{" "}</div>
       <form onSubmit={propose}>
         <div className="row" style={{ alignItems: "flex-end" }}>
-          <div className="field" style={{ width: 200 }}><label htmlFor="dev-repo">Repository</label><input id="dev-repo" value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/repo or path" /></div>
-          <div className="field" style={{ width: 140 }}><label htmlFor="dev-branch">Branch</label><input id="dev-branch" value={branch} onChange={(e) => setBranch(e.target.value)} /></div>
-          <div className="field" style={{ width: 160 }}><label htmlFor="dev-kind">Kind</label>
+          <div className="field" style={{ width: 200 }}><label htmlFor="dev-repo">{pageLabel("Repository", lang)}</label><input id="dev-repo" value={repo} onChange={(e) => setRepo(e.target.value)} required placeholder="owner/repo or path" /></div>
+          <div className="field" style={{ width: 140 }}><label htmlFor="dev-branch">{pageLabel("Branch", lang)}</label><input id="dev-branch" value={branch} onChange={(e) => setBranch(e.target.value)} /></div>
+          <div className="field" style={{ width: 160 }}><label htmlFor="dev-kind">{pageLabel("Kind", lang)}</label>
             <select id="dev-kind" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); if (e.target.value === "test") setCommand("npm test"); if (e.target.value === "push") setCommand("git push origin main"); if (e.target.value === "install") setCommand("npm install <package>"); if (e.target.value === "deploy") setCommand("npm run deploy"); }}>
-              <option value="test">test</option><option value="install">install</option><option value="push">push</option><option value="deploy">deploy</option>
+              <option value="test">{uiLabel("test", lang)}</option><option value="install">{uiLabel("install", lang)}</option><option value="push">{uiLabel("push", lang)}</option><option value="deploy">{uiLabel("deploy", lang)}</option>
             </select>
           </div>
-          <div className="field grow"><label htmlFor="dev-cmd">Command</label>
+          <div className="field grow"><label htmlFor="dev-cmd">{pageLabel("Command", lang)}</label>
             {kind === "test" ? (
               <select id="dev-cmd" value={command} onChange={(e) => setCommand(e.target.value)}>
                 {allowlist.map((c) => <option key={c.id} value={c.command}>{c.label} — {c.command}</option>)}
@@ -80,13 +83,13 @@ export function DevWorkflowPanel() {
 
       {actions.length > 0 && (
         <table className="mt-2">
-          <thead><tr><th>Action</th><th>Kind</th><th>Status</th><th>When</th></tr></thead>
+          <thead><tr><th>{pageLabel("Action", lang)}</th><th>{pageLabel("Kind", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("When", lang)}</th></tr></thead>
           <tbody>
             {actions.slice(0, 8).map((a) => (
               <tr key={a.id}>
                 <td className="tiny"><code>{a.command}</code><div className="muted">{a.repo}{a.branch ? ` @ ${a.branch}` : ""}</div></td>
-                <td><span className="badge">{a.kind}</span></td>
-                <td><span className={`badge ${a.status === "executed" ? "badge-ok" : a.status === "awaiting_approval" ? "badge-warn" : ""}`}>{a.status}</span></td>
+                <td><span className="badge">{uiLabel(a.kind, lang)}</span></td>
+                <td><span className={`badge ${a.status === "executed" ? "badge-ok" : a.status === "awaiting_approval" ? "badge-warn" : ""}`}>{uiLabel(a.status, lang)}</span></td>
                 <td className="tiny muted nowrap">{new Date(a.createdAt).toLocaleString()}</td>
               </tr>
             ))}
@@ -95,8 +98,8 @@ export function DevWorkflowPanel() {
       )}
 
       <form onSubmit={summarize} className="mt-2">
-        <div className="field"><label htmlFor="dev-diff">Summarize a unified diff</label><textarea id="dev-diff" value={diff} onChange={(e) => setDiff(e.target.value)} placeholder="--- a/file\n+++ b/file\n@@ …" /></div>
-        <button className="btn" disabled={busy || !diff.trim()}>Summarize diff</button>
+        <div className="field"><label htmlFor="dev-diff">{pageLabel("Summarize a unified diff", lang)}</label><textarea id="dev-diff" value={diff} onChange={(e) => setDiff(e.target.value)} placeholder="--- a/file\n+++ b/file\n@@ …" /></div>
+        <button className="btn" disabled={busy || !diff.trim()}>{pageLabel("Summarize diff", lang)}</button>
       </form>
       {diffSummary && (
         <div className="small mt-1">

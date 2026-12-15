@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { AuthLangSwitch, AuthShell, AuthTitle } from "@/components/AuthShell";
+import { pageLabel } from "@/lib/page-labels";
 import { usePrefs } from "@/components/Prefs";
 
 function InviteForm() {
@@ -32,7 +33,7 @@ function InviteInner() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message || "Could not accept invitation");
+      setError(data?.error?.message || pageLabel("Could not accept invitation", lang));
       return;
     }
     router.push("/login");
@@ -40,9 +41,9 @@ function InviteInner() {
 
   return (
     <>
-      <AuthTitle>Accept invitation</AuthTitle>
+      <AuthTitle>{pageLabel("Accept invitation", lang)}</AuthTitle>
       <p className="auth-sub">
-        You were invited as a trusted user. You will have your own account and only see data explicitly shared with you.
+        {pageLabel("You were invited as a trusted user. You will have your own account and only see data explicitly shared with you.", lang)}
       </p>
       <form onSubmit={submit}>
         <div className="field"><label htmlFor="name">{t("settings.displayName")}</label><input id="name" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required /></div>
@@ -61,7 +62,7 @@ function InviteInner() {
           </div>
         </div>
         {error && <div className="banner banner-danger" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
-        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Joining…" : "Join workspace"}</button>
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? pageLabel("Joining…", lang) : pageLabel("Join workspace", lang)}</button>
       </form>
       <div className="auth-meta-row">
         <a href="/login" className="btn-link">{t("auth.title")}</a>

@@ -1,4 +1,7 @@
 "use client";
+import { uiLabel } from "@/lib/ui-labels";
+import { pageLabel } from "@/lib/page-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 interface Snapshot {
@@ -16,6 +19,7 @@ interface ChangeRow { id: string; changeType: string; summary: string; adrRefere
 interface Metric { id: string; label: string; formula: string }
 
 export function OpsPanel() {
+  const { lang } = usePrefs();
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
   const [changes, setChanges] = useState<ChangeRow[]>([]);
@@ -68,11 +72,11 @@ export function OpsPanel() {
   return (
     <div className="card">
       <div className="row between">
-        <h3 className="mb-0">Operations</h3>
+        <h3 className="mb-0">{pageLabel("Operations", lang)}</h3>
         <div className="row">
-          <button className="btn btn-sm" onClick={tickJobs} disabled={busy}>Run worker tick</button>
-          <button className="btn btn-sm" onClick={recover} disabled={busy}>Recover interrupted work</button>
-          <button className="btn btn-sm" onClick={load} disabled={busy}>Refresh</button>
+          <button className="btn btn-sm" onClick={tickJobs} disabled={busy}>{pageLabel("Run worker tick", lang)}</button>
+          <button className="btn btn-sm" onClick={recover} disabled={busy}>{pageLabel("Recover interrupted work", lang)}</button>
+          <button className="btn btn-sm" onClick={load} disabled={busy}>{pageLabel("Refresh", lang)}</button>
         </div>
       </div>
       {error && <div className="banner banner-danger mt-1">{error}</div>}
@@ -86,16 +90,16 @@ export function OpsPanel() {
             </div>
           )}
           <div className="row mt-2" style={{ gap: 24, flexWrap: "wrap" }}>
-            <div><div className="tiny muted">Queue</div><strong>{snap.queue.queued}</strong> queued · {snap.queue.running} running · {snap.queue.failed} failed</div>
-            <div><div className="tiny muted">Spend</div><strong>${snap.spend.spentUsd.toFixed(4)}</strong> / ${snap.spend.monthlyBudgetUsd} ({snap.spend.utilisationPct}%)</div>
-            <div><div className="tiny muted">Tasks</div><strong>{snap.tasks.completed}</strong>/{snap.tasks.total} completed · {snap.tasks.awaitingApproval} awaiting approval</div>
-            <div><div className="tiny muted">Approvals</div><strong>{snap.approvals.pending}</strong> pending · {snap.approvals.expired} expired</div>
-            <div><div className="tiny muted">Agents</div><strong>{snap.agents.activeDevices}</strong>/{snap.agents.devices} devices online · {snap.agents.integrationsConnected} integrations</div>
+            <div><div className="tiny muted">{pageLabel("Queue", lang)}</div><strong>{snap.queue.queued}</strong> {pageLabel("queued ·", lang)}{" "}{snap.queue.running} {pageLabel("running ·", lang)}{" "}{snap.queue.failed} {pageLabel("failed", lang)}</div>
+            <div><div className="tiny muted">{pageLabel("Spend", lang)}</div><strong>${snap.spend.spentUsd.toFixed(4)}</strong> / ${snap.spend.monthlyBudgetUsd} ({snap.spend.utilisationPct}%)</div>
+            <div><div className="tiny muted">{pageLabel("Tasks", lang)}</div><strong>{snap.tasks.completed}</strong>/{snap.tasks.total} {pageLabel("completed ·", lang)}{" "}{snap.tasks.awaitingApproval} {pageLabel("awaiting approval", lang)}</div>
+            <div><div className="tiny muted">{pageLabel("Approvals", lang)}</div><strong>{snap.approvals.pending}</strong> {pageLabel("pending ·", lang)}{" "}{snap.approvals.expired} {pageLabel("expired", lang)}</div>
+            <div><div className="tiny muted">{pageLabel("Agents", lang)}</div><strong>{snap.agents.activeDevices}</strong>/{snap.agents.devices} {pageLabel("devices online ·", lang)}{" "}{snap.agents.integrationsConnected} {pageLabel("integrations", lang)}</div>
           </div>
 
           {snap.providers.length > 0 && (
             <table className="mt-2">
-              <thead><tr><th>Provider</th><th>Calls</th><th>Policy denials</th><th>Secret blocks</th><th>Errors</th><th>Avg latency</th></tr></thead>
+              <thead><tr><th>{pageLabel("Provider", lang)}</th><th>{pageLabel("Calls", lang)}</th><th>{pageLabel("Policy denials", lang)}</th><th>{pageLabel("Secret blocks", lang)}</th><th>{pageLabel("Errors", lang)}</th><th>{pageLabel("Avg latency", lang)}</th></tr></thead>
               <tbody>
                 {snap.providers.map((p) => (
                   <tr key={p.provider}>
@@ -113,47 +117,47 @@ export function OpsPanel() {
         </>
       )}
 
-      <h4 className="mt-2">Anomalous / blocked actions (last 7 days)</h4>
-      {anomalies.length === 0 ? <p className="muted small">No anomalous actions recorded.</p> : (
+      <h4 className="mt-2">{pageLabel("Anomalous / blocked actions (last 7 days)", lang)}</h4>
+      {anomalies.length === 0 ? <p className="muted small">{pageLabel("No anomalous actions recorded.", lang)}</p> : (
         <table>
-          <thead><tr><th>When</th><th>Action</th><th>Decision</th><th>Outcome</th></tr></thead>
+          <thead><tr><th>{pageLabel("When", lang)}</th><th>{pageLabel("Action", lang)}</th><th>{pageLabel("Decision", lang)}</th><th>{pageLabel("Outcome", lang)}</th></tr></thead>
           <tbody>
             {anomalies.slice(0, 12).map((a) => (
               <tr key={a.id}>
                 <td className="tiny nowrap">{new Date(a.createdAt).toLocaleString()}</td>
                 <td className="tiny">{a.action}</td>
-                <td className="tiny">{a.policyDecision || "—"}</td>
-                <td><span className={`badge ${a.outcome === "denied" || a.outcome === "failure" ? "badge-danger" : ""}`}>{a.outcome}</span></td>
+                <td className="tiny">{a.policyDecision ? uiLabel(a.policyDecision, lang) : "—"}</td>
+                <td><span className={`badge ${a.outcome === "denied" || a.outcome === "failure" ? "badge-danger" : ""}`}>{uiLabel(a.outcome, lang)}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
 
-      <h4 className="mt-2">Change control</h4>
-      <div className="small muted">Changes to classification, LLM policy, retention, provider allowlists, the approval matrix, agent privileges or tenant boundaries require an ADR reference.</div>
+      <h4 className="mt-2">{pageLabel("Change control", lang)}</h4>
+      <div className="small muted">{pageLabel("Changes to classification, LLM policy, retention, provider allowlists, the approval matrix, agent privileges or tenant boundaries require an ADR reference.", lang)}</div>
       <form onSubmit={recordChange} className="mt-1">
         <div className="row" style={{ alignItems: "flex-end" }}>
-          <div className="field" style={{ width: 200 }}><label htmlFor="cc-type">Change type</label>
+          <div className="field" style={{ width: 200 }}><label htmlFor="cc-type">{pageLabel("Change type", lang)}</label>
             <select id="cc-type" value={form.changeType} onChange={(e) => setForm({ ...form, changeType: e.target.value })}>
-              <option value="other">other</option>
-              <option value="classification">classification</option>
-              <option value="llm_policy">llm_policy</option>
-              <option value="retention">retention</option>
-              <option value="provider_allowlist">provider_allowlist</option>
-              <option value="approval_matrix">approval_matrix</option>
-              <option value="agent_privileges">agent_privileges</option>
-              <option value="tenant_boundary">tenant_boundary</option>
+              <option value="other">{uiLabel("other", lang)}</option>
+              <option value="classification">{uiLabel("classification", lang)}</option>
+              <option value="llm_policy">{uiLabel("llm_policy", lang)}</option>
+              <option value="retention">{uiLabel("retention", lang)}</option>
+              <option value="provider_allowlist">{uiLabel("provider_allowlist", lang)}</option>
+              <option value="approval_matrix">{uiLabel("approval_matrix", lang)}</option>
+              <option value="agent_privileges">{uiLabel("agent_privileges", lang)}</option>
+              <option value="tenant_boundary">{uiLabel("tenant_boundary", lang)}</option>
             </select>
           </div>
-          <div className="field grow"><label htmlFor="cc-sum">Summary</label><input id="cc-sum" value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} required /></div>
-          <div className="field" style={{ width: 180 }}><label htmlFor="cc-adr">ADR reference</label><input id="cc-adr" value={form.adrReference} onChange={(e) => setForm({ ...form, adrReference: e.target.value })} placeholder="ADR-015" /></div>
-          <button className="btn btn-primary" disabled={busy}>Record</button>
+          <div className="field grow"><label htmlFor="cc-sum">{pageLabel("Summary", lang)}</label><input id="cc-sum" value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} required /></div>
+          <div className="field" style={{ width: 180 }}><label htmlFor="cc-adr">{pageLabel("ADR reference", lang)}</label><input id="cc-adr" value={form.adrReference} onChange={(e) => setForm({ ...form, adrReference: e.target.value })} placeholder="ADR-015" /></div>
+          <button className="btn btn-primary" disabled={busy}>{pageLabel("Record", lang)}</button>
         </div>
       </form>
       {changes.length > 0 && (
         <table className="mt-1">
-          <thead><tr><th>When</th><th>Type</th><th>Summary</th><th>ADR</th></tr></thead>
+          <thead><tr><th>{pageLabel("When", lang)}</th><th>{pageLabel("Type", lang)}</th><th>{pageLabel("Summary", lang)}</th><th>{pageLabel("ADR", lang)}</th></tr></thead>
           <tbody>
             {changes.slice(0, 10).map((c) => (
               <tr key={c.id}>
@@ -168,7 +172,7 @@ export function OpsPanel() {
       )}
 
       <div className="mt-2">
-        <button className="btn btn-sm" onClick={() => setShowMetrics(!showMetrics)}>{showMetrics ? "Hide" : "Show"} success metric definitions</button>
+        <button className="btn btn-sm" onClick={() => setShowMetrics(!showMetrics)}>{showMetrics ? "Hide" : "Show"} {pageLabel("success metric definitions", lang)}</button>
         {showMetrics && <ul className="small muted" style={{ margin: "8px 0 0 18px" }}>{metrics.map((m) => <li key={m.id}><strong>{m.label}</strong>: {m.formula}</li>)}</ul>}
       </div>
     </div>

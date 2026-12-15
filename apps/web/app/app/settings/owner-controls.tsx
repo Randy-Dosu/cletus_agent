@@ -1,7 +1,10 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 export function OwnerControls() {
+  const { lang } = usePrefs();
   const [stop, setStop] = useState(false);
   const [cost, setCost] = useState<{ calls: number; tokensIn: number; tokensOut: number; costUsd: number; avgLatencyMs: number; p95LatencyMs: number } | null>(null);
   const [plan, setPlan] = useState<null | { dryRun: boolean; candidates: Record<string, number>; deleted?: Record<string, number> }>(null);
@@ -57,14 +60,14 @@ export function OwnerControls() {
 
   return (
     <div className="card">
-      <h3>Owner controls</h3>
+      <h3>{pageLabel("Owner controls", lang)}</h3>
       {error && <div className="banner banner-danger">{error}</div>}
       {msg && <div className="banner banner-ok">{msg}</div>}
 
       <div className="row between" style={{ alignItems: "center", marginTop: 8 }}>
         <div>
-          <strong>Emergency stop</strong>
-          <div className="small muted">Halts all external LLM disclosure and automations immediately. {stop ? <span className="badge badge-danger">ACTIVE</span> : <span className="badge badge-ok">off</span>}</div>
+          <strong>{pageLabel("Emergency stop", lang)}</strong>
+          <div className="small muted">{pageLabel("Halts all external LLM disclosure and automations immediately.", lang)}{" "}{stop ? <span className="badge badge-danger">{pageLabel("ACTIVE", lang)}</span> : <span className="badge badge-ok">{pageLabel("off", lang)}</span>}</div>
         </div>
         <button className={`btn ${stop ? "btn-ok" : "btn-danger"}`} onClick={toggleStop} disabled={busy}>{stop ? "Turn off" : "Activate"}</button>
       </div>
@@ -73,7 +76,7 @@ export function OwnerControls() {
 
       <div className="row between" style={{ alignItems: "center" }}>
         <div>
-          <strong>Usage &amp; latency</strong>
+          <strong>{pageLabel("Usage &amp; latency", lang)}</strong>
           <div className="small muted">
             {cost ? `${cost.calls} call(s) · ${cost.tokensIn} in / ${cost.tokensOut} out tokens · $${cost.costUsd.toFixed(4)} · avg ${cost.avgLatencyMs} ms · p95 ${cost.p95LatencyMs} ms` : "Loading…"}
           </div>
@@ -83,17 +86,17 @@ export function OwnerControls() {
       <hr style={{ border: 0, borderTop: "1px solid var(--border, #e2e8f0)", margin: "14px 0" }} />
 
       <div>
-        <strong>Retention &amp; backup</strong>
-        <div className="small muted">Run a retention dry-run first; audit events are only deleted when audit retention is explicitly configured. Backups include every collection for this workspace with a checksum.</div>
+        <strong>{pageLabel("Retention &amp; backup", lang)}</strong>
+        <div className="small muted">{pageLabel("Run a retention dry-run first; audit events are only deleted when audit retention is explicitly configured. Backups include every collection for this workspace with a checksum.", lang)}</div>
         <div className="row mt-1">
-          <button className="btn btn-sm" onClick={() => runRetentionScan(false)} disabled={busy}>Retention dry-run</button>
-          <button className="btn btn-sm" onClick={() => runRetentionScan(true)} disabled={busy}>Execute retention</button>
-          <button className="btn btn-sm" onClick={downloadBackup} disabled={busy}>Download backup</button>
+          <button className="btn btn-sm" onClick={() => runRetentionScan(false)} disabled={busy}>{pageLabel("Retention dry-run", lang)}</button>
+          <button className="btn btn-sm" onClick={() => runRetentionScan(true)} disabled={busy}>{pageLabel("Execute retention", lang)}</button>
+          <button className="btn btn-sm" onClick={downloadBackup} disabled={busy}>{pageLabel("Download backup", lang)}</button>
         </div>
         {plan && (
           <div className="tiny muted mt-1">
-            Candidates: {Object.entries(plan.candidates).filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`).join(", ") || "none"}
-            {plan.deleted && <span> · Deleted: {Object.entries(plan.deleted).map(([k, n]) => `${k}: ${n}`).join(", ") || "none"}</span>}
+            {pageLabel("Candidates:", lang)}{" "}{Object.entries(plan.candidates).filter(([, n]) => n > 0).map(([k, n]) => `${k}: ${n}`).join(", ") || "none"}
+            {plan.deleted && <span> {pageLabel("· Deleted:", lang)}{" "}{Object.entries(plan.deleted).map(([k, n]) => `${k}: ${n}`).join(", ") || "none"}</span>}
           </div>
         )}
       </div>

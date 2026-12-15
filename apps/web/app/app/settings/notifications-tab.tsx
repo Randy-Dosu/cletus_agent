@@ -1,4 +1,5 @@
 "use client";
+import { uiLabel } from "@/lib/ui-labels";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BellRing, Volume2 } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
@@ -342,7 +343,7 @@ export function NotificationsTab({ members }: { members: Array<{ userId: string;
                 <span className="task-text">{r.title}</span>
                 <span className="task-due">
                   {r.dueAt ? new Date(r.dueAt).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
-                  {r.recurrence && r.recurrence !== "none" ? ` · ${r.recurrence}` : ""}
+                  {r.recurrence && r.recurrence !== "none" ? ` · ${uiLabel(r.recurrence, lang)}` : ""}
                 </span>
                 <button type="button" className="btn-link danger-link" onClick={() => removeReminder(r.id)}>{t("common.cancel")}</button>
               </div>
@@ -369,7 +370,7 @@ export function NotificationsTab({ members }: { members: Array<{ userId: string;
               <div key={n.id} className="activity-row">
                 <span className="activity-time">{new Date(n.scheduledFor).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "short" })}</span>
                 <span className="activity-title"><strong>{n.title}</strong> <span className="muted">{n.body}</span></span>
-                <span className={`status ${n.status === "delivered" ? "status-ok" : n.status === "pending" ? "status-warn" : "status-muted"}`}>{n.status}</span>
+                <span className={`status ${n.status === "delivered" ? "status-ok" : n.status === "pending" ? "status-warn" : "status-muted"}`}>{uiLabel(n.status, lang)}</span>
               </div>
             ))}
           </div>

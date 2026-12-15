@@ -1,4 +1,7 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { uiLabel } from "@/lib/ui-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 interface MemItem {
@@ -15,6 +18,7 @@ interface MemItem {
 const CATEGORIES = ["preference", "fact", "commitment", "decision", "person", "project", "other"];
 
 export default function MemoryPage() {
+  const { lang } = usePrefs();
   const [items, setItems] = useState<MemItem[] | null>(null);
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("preference");
@@ -46,7 +50,7 @@ export default function MemoryPage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message || "Could not save");
+      setError(data?.error?.message || pageLabel("Could not save", lang));
       return;
     }
     setContent("");
@@ -66,7 +70,7 @@ export default function MemoryPage() {
   }
 
   async function remove(id: string) {
-    if (!confirm("Delete this memory item permanently?")) return;
+    if (!confirm(pageLabel("Delete this memory item permanently?", lang))) return;
     await fetch(`/api/memory/${id}`, { method: "DELETE" });
     load();
   }
@@ -75,40 +79,40 @@ export default function MemoryPage() {
     <div>
       <div className="page-head">
         <div>
-          <div className="phase">Memory</div>
-          <h1 className="page-title">Personal memory</h1>
-          <div className="page-sub">You control every memory item: review, correct, expire, export or delete. Personal memory is private to you.</div>
+          <div className="phase">{pageLabel("Memory", lang)}</div>
+          <h1 className="page-title">{pageLabel("Personal memory", lang)}</h1>
+          <div className="page-sub">{pageLabel("You control every memory item: review, correct, expire, export or delete. Personal memory is private to you.", lang)}</div>
         </div>
-        <a className="btn btn-sm" href="/api/memory?export=1" target="_blank" rel="noreferrer">Export JSON</a>
+        <a className="btn btn-sm" href="/api/memory?export=1" target="_blank" rel="noreferrer">{pageLabel("Export JSON", lang)}</a>
       </div>
 
       {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
 
       <div className="card">
-        <h3>Add a memory</h3>
+        <h3>{pageLabel("Add a memory", lang)}</h3>
         <form onSubmit={add}>
           <div className="row">
-            <div className="field" style={{ width: 160 }}><label htmlFor="m-cat">Category</label>
+            <div className="field" style={{ width: 160 }}><label htmlFor="m-cat">{pageLabel("Category", lang)}</label>
               <select id="m-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                {CATEGORIES.map((c) => <option key={c} value={c}>{uiLabel(c, lang)}</option>)}
               </select>
             </div>
-            <div className="field" style={{ width: 200 }}><label htmlFor="m-exp">Expires (optional)</label>
+            <div className="field" style={{ width: 200 }}><label htmlFor="m-exp">{pageLabel("Expires (optional)", lang)}</label>
               <input id="m-exp" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             </div>
           </div>
-          <div className="field"><label htmlFor="m-content">What should Cletus remember?</label>
-            <textarea id="m-content" value={content} onChange={(e) => setContent(e.target.value)} required placeholder="e.g. I prefer concise bullet-point updates in English." />
+          <div className="field"><label htmlFor="m-content">{pageLabel("What should Cletus remember?", lang)}</label>
+            <textarea id="m-content" value={content} onChange={(e) => setContent(e.target.value)} required placeholder={pageLabel("e.g. I prefer concise bullet-point updates in English.", lang)} />
           </div>
-          <button className="btn btn-primary" disabled={busy}>Save memory</button>
+          <button className="btn btn-primary" disabled={busy}>{pageLabel("Save memory", lang)}</button>
         </form>
       </div>
 
       <div className="card">
-        <h3>Stored memory</h3>
-        {!items ? <p className="muted">Loading…</p> : items.length === 0 ? <p className="muted small">No memory items yet.</p> : (
+        <h3>{pageLabel("Stored memory", lang)}</h3>
+        {!items ? <p className="muted">{pageLabel("Loading…", lang)}</p> : items.length === 0 ? <p className="muted small">{pageLabel("No memory items yet.", lang)}</p> : (
           <table>
-            <thead><tr><th>Memory</th><th>Category</th><th>Status</th><th>Source</th><th></th></tr></thead>
+            <thead><tr><th>{pageLabel("Memory", lang)}</th><th>{pageLabel("Category", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("Source", lang)}</th><th></th></tr></thead>
             <tbody>
               {items.map((m) => (
                 <tr key={m.id}>
@@ -116,22 +120,22 @@ export default function MemoryPage() {
                     {editId === m.id ? (
                       <div className="row">
                         <input value={editContent} onChange={(e) => setEditContent(e.target.value)} />
-                        <button className="btn btn-sm btn-primary" onClick={() => saveEdit(m.id)}>Save</button>
-                        <button className="btn btn-sm" onClick={() => setEditId(null)}>Cancel</button>
+                        <button className="btn btn-sm btn-primary" onClick={() => saveEdit(m.id)}>{pageLabel("Save", lang)}</button>
+                        <button className="btn btn-sm" onClick={() => setEditId(null)}>{pageLabel("Cancel", lang)}</button>
                       </div>
                     ) : (
                       <span>{m.content}</span>
                     )}
-                    {m.expiresAt && <div className="tiny muted">expires {new Date(m.expiresAt).toLocaleDateString()}</div>}
+                    {m.expiresAt && <div className="tiny muted">{pageLabel("expires", lang)}{" "}{new Date(m.expiresAt).toLocaleDateString()}</div>}
                   </td>
-                  <td><span className="badge">{m.category}</span></td>
-                  <td><span className={`badge ${m.status === "active" ? "badge-ok" : m.status === "proposed" ? "badge-warn" : ""}`}>{m.status}</span></td>
-                  <td className="tiny muted">{m.source}</td>
+                  <td><span className="badge">{uiLabel(m.category, lang)}</span></td>
+                  <td><span className={`badge ${m.status === "active" ? "badge-ok" : m.status === "proposed" ? "badge-warn" : ""}`}>{uiLabel(m.status, lang)}</span></td>
+                  <td className="tiny muted">{uiLabel(m.source, lang)}</td>
                   <td className="right nowrap">
-                    {m.status !== "active" && <button className="btn btn-sm btn-ok" onClick={() => setStatus(m.id, "active")}>Approve</button>}{" "}
-                    {m.status === "active" && <button className="btn btn-sm" onClick={() => setStatus(m.id, "archived")}>Archive</button>}{" "}
-                    <button className="btn btn-sm" onClick={() => { setEditId(m.id); setEditContent(m.content); }}>Edit</button>{" "}
-                    <button className="btn btn-sm btn-danger" onClick={() => remove(m.id)}>Delete</button>
+                    {m.status !== "active" && <button className="btn btn-sm btn-ok" onClick={() => setStatus(m.id, "active")}>{pageLabel("Approve", lang)}</button>}{" "}
+                    {m.status === "active" && <button className="btn btn-sm" onClick={() => setStatus(m.id, "archived")}>{pageLabel("Archive", lang)}</button>}{" "}
+                    <button className="btn btn-sm" onClick={() => { setEditId(m.id); setEditContent(m.content); }}>{pageLabel("Edit", lang)}</button>{" "}
+                    <button className="btn btn-sm btn-danger" onClick={() => remove(m.id)}>{pageLabel("Delete", lang)}</button>
                   </td>
                 </tr>
               ))}

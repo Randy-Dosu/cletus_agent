@@ -1,4 +1,7 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { uiLabel } from "@/lib/ui-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 interface ProjectRow { id: string; name: string; description?: string | null; status?: string; createdAt: string }
@@ -21,6 +24,7 @@ const COLUMNS: Array<{ key: string; label: string }> = [
 ];
 
 export default function ProjectsPage() {
+  const { lang } = usePrefs();
   const [projects, setProjects] = useState<ProjectRow[] | null>(null);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +51,7 @@ export default function ProjectsPage() {
     setError(null);
     const res = await fetch(`/api/projects/${id}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { setError(data?.error?.message || "Could not open project"); return; }
+    if (!res.ok) { setError(data?.error?.message || pageLabel("Could not open project", lang)); return; }
     setBoard(data);
   }
 
@@ -61,7 +65,7 @@ export default function ProjectsPage() {
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) { setError(data?.error?.message || "Could not create project"); return; }
+    if (!res.ok) { setError(data?.error?.message || pageLabel("Could not create project", lang)); return; }
     setName(""); setDescription(""); setMemberIds([]);
     loadProjects();
     if (data.project?.id) openBoard(data.project.id);
@@ -83,11 +87,11 @@ export default function ProjectsPage() {
     <div>
       <div className="page-head">
         <div>
-          <div className="phase">Projects</div>
-          <h1 className="page-title">Projects</h1>
-          <div className="page-sub">Shared project boards. Tasks and memories inside a project are visible to project members; personal items stay private.</div>
+          <div className="phase">{pageLabel("Projects", lang)}</div>
+          <h1 className="page-title">{pageLabel("Projects", lang)}</h1>
+          <div className="page-sub">{pageLabel("Shared project boards. Tasks and memories inside a project are visible to project members; personal items stay private.", lang)}</div>
         </div>
-        {board && <button className="btn btn-sm" onClick={() => setBoard(null)}>← All projects</button>}
+        {board && <button className="btn btn-sm" onClick={() => setBoard(null)}>{pageLabel("← All projects", lang)}</button>}
       </div>
 
       {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
@@ -95,15 +99,15 @@ export default function ProjectsPage() {
       {!board && (
         <>
           <div className="card">
-            <h3>New project</h3>
+            <h3>{pageLabel("New project", lang)}</h3>
             <form onSubmit={createProject}>
               <div className="row" style={{ alignItems: "flex-end" }}>
-                <div className="field grow"><label htmlFor="p-name">Name</label><input id="p-name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
-                <div className="field grow"><label htmlFor="p-desc">Description</label><input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+                <div className="field grow"><label htmlFor="p-name">{pageLabel("Name", lang)}</label><input id="p-name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
+                <div className="field grow"><label htmlFor="p-desc">{pageLabel("Description", lang)}</label><input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
               </div>
               {members.length > 1 && (
                 <div className="row small" style={{ gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-                  <span className="muted">Add members:</span>
+                  <span className="muted">{pageLabel("Add members:", lang)}</span>
                   {members.map((m) => (
                     <label key={m.userId} className="small" style={{ display: "flex", gap: 4, alignItems: "center", fontWeight: 400 }}>
                       <input type="checkbox" style={{ width: "auto" }} checked={memberIds.includes(m.userId)}
@@ -113,21 +117,21 @@ export default function ProjectsPage() {
                   ))}
                 </div>
               )}
-              <button className="btn btn-primary" disabled={busy}>Create project</button>
+              <button className="btn btn-primary" disabled={busy}>{pageLabel("Create project", lang)}</button>
             </form>
           </div>
           <div className="card">
-            <h3>Your projects</h3>
-            {!projects ? <p className="muted">Loading…</p> : projects.length === 0 ? <p className="muted small">No projects yet. Create one to share tasks with trusted users.</p> : (
+            <h3>{pageLabel("Your projects", lang)}</h3>
+            {!projects ? <p className="muted">{pageLabel("Loading…", lang)}</p> : projects.length === 0 ? <p className="muted small">{pageLabel("No projects yet. Create one to share tasks with trusted users.", lang)}</p> : (
               <table>
-                <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
+                <thead><tr><th>{pageLabel("Name", lang)}</th><th>{pageLabel("Description", lang)}</th><th>{pageLabel("Created", lang)}</th><th></th></tr></thead>
                 <tbody>
                   {projects.map((p) => (
                     <tr key={p.id}>
                       <td><strong>{p.name}</strong></td>
                       <td className="small muted">{p.description || "—"}</td>
                       <td className="tiny nowrap">{new Date(p.createdAt).toLocaleDateString()}</td>
-                      <td className="right"><button className="btn btn-sm btn-primary" onClick={() => openBoard(p.id)}>Open board</button></td>
+                      <td className="right"><button className="btn btn-sm btn-primary" onClick={() => openBoard(p.id)}>{pageLabel("Open board", lang)}</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -143,11 +147,11 @@ export default function ProjectsPage() {
             <div className="row between">
               <div>
                 <h3 className="mb-0">{board.project.name}</h3>
-                <div className="small muted">{board.project.description || "No description"}</div>
+                <div className="small muted">{board.project.description || pageLabel("No description", lang)}</div>
               </div>
               <div className="row small">
-                <span className="muted">Members:</span>
-                {board.members.length === 0 ? <span className="muted">none</span> : board.members.map((m) => <span key={m.userId} className="badge">{m.displayName || memberName(m.userId)} · {m.role}</span>)}
+                <span className="muted">{pageLabel("Members:", lang)}</span>
+                {board.members.length === 0 ? <span className="muted">{uiLabel("none", lang)}</span> : board.members.map((m) => <span key={m.userId} className="badge">{m.displayName || memberName(m.userId)} · {uiLabel(m.role, lang)}</span>)}
               </div>
             </div>
           </div>
@@ -158,7 +162,7 @@ export default function ProjectsPage() {
               return (
                 <div key={col.key} className="card" style={{ minHeight: 100 }}>
                   <div className="row between" style={{ marginBottom: 8 }}>
-                    <strong className="small">{col.label}</strong>
+                    <strong className="small">{uiLabel(col.key, lang)}</strong>
                     <span className="badge">{tasks.length}</span>
                   </div>
                   {tasks.length === 0 && <div className="tiny muted">—</div>}
@@ -168,7 +172,7 @@ export default function ProjectsPage() {
                       <div className="tiny muted">
                         {t.dueAt ? `Due ${new Date(t.dueAt).toLocaleDateString()} · ` : ""}
                         {t.assigneeId ? `→ ${memberName(t.assigneeId)}` : "unassigned"}
-                        {t.recurrence && t.recurrence !== "none" ? ` · repeats ${t.recurrence}` : ""}
+                        {t.recurrence && t.recurrence !== "none" ? ` · repeats ${uiLabel(t.recurrence, lang)}` : ""}
                       </div>
                       <div style={{ marginTop: 6 }}>
                         <select

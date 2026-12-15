@@ -1,4 +1,7 @@
 "use client";
+import { uiLabel } from "@/lib/ui-labels";
+import { pageLabel } from "@/lib/page-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useState } from "react";
 
 interface Sim {
@@ -10,6 +13,7 @@ interface Sim {
 }
 
 export function PolicySimulator() {
+  const { lang } = usePrefs();
   const [text, setText] = useState("");
   const [provider, setProvider] = useState("");
   const [sim, setSim] = useState<Sim | null>(null);
@@ -33,39 +37,38 @@ export function PolicySimulator() {
 
   return (
     <div className="card">
-      <h3>Policy dry-run</h3>
+      <h3>{pageLabel("Policy dry-run", lang)}</h3>
       <div className="small muted" style={{ marginBottom: 10 }}>
-        Paste any text to see exactly what the privacy gateway would do — secret scan, classification, PII minimisation, provider allowlist, budget and whether an approval would be required. Nothing is sent to any model.
-      </div>
+        {pageLabel("Paste any text to see exactly what the privacy gateway would do — secret scan, classification, PII minimisation, provider allowlist, budget and whether an approval would be required. Nothing is sent to any model.", lang)}{" "}</div>
       <form onSubmit={run}>
-        <div className="field"><label htmlFor="sim-text">Text</label>
+        <div className="field"><label htmlFor="sim-text">{pageLabel("Text", lang)}</label>
           <textarea id="sim-text" value={text} onChange={(e) => setText(e.target.value)} required placeholder="Paste a draft message, document excerpt or prompt…" />
         </div>
         <div className="row" style={{ alignItems: "flex-end" }}>
-          <div className="field" style={{ width: 180 }}><label htmlFor="sim-prov">Provider (optional)</label>
+          <div className="field" style={{ width: 180 }}><label htmlFor="sim-prov">{pageLabel("Provider (optional)", lang)}</label>
             <select id="sim-prov" value={provider} onChange={(e) => setProvider(e.target.value)}>
               <option value="">default</option><option value="offline">offline</option><option value="openai">openai</option><option value="anthropic">anthropic</option><option value="openrouter">openrouter</option>
             </select>
           </div>
-          <button className="btn btn-primary" disabled={busy}>Simulate</button>
+          <button className="btn btn-primary" disabled={busy}>{pageLabel("Simulate", lang)}</button>
         </div>
       </form>
       {error && <div className="banner banner-danger mt-1">{error}</div>}
       {sim && (
         <div className="mt-2">
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <span className={`badge ${tone}`}>{sim.decision.replace("_", " ")}</span>
-            <span className="badge">classification: {sim.classification}</span>
-            <span className="badge">provider: {sim.provider}</span>
-            {sim.restrictedSecretBlocked && <span className="badge badge-danger">restricted secret blocked</span>}
-            {sim.wouldRequireApproval && <span className="badge badge-warn">would need approval</span>}
-            {sim.wouldMinimise && <span className="badge badge-warn">PII would be redacted</span>}
-            {sim.budget.exhausted && <span className="badge badge-danger">budget exhausted</span>}
+            <span className={`badge ${tone}`}>{uiLabel(sim.decision, lang)}</span>
+            <span className="badge">{pageLabel("classification:", lang)}{" "}{uiLabel(sim.classification, lang)}</span>
+            <span className="badge">{pageLabel("provider:", lang)}{" "}{sim.provider}</span>
+            {sim.restrictedSecretBlocked && <span className="badge badge-danger">{pageLabel("restricted secret blocked", lang)}</span>}
+            {sim.wouldRequireApproval && <span className="badge badge-warn">{pageLabel("would need approval", lang)}</span>}
+            {sim.wouldMinimise && <span className="badge badge-warn">{pageLabel("PII would be redacted", lang)}</span>}
+            {sim.budget.exhausted && <span className="badge badge-danger">{pageLabel("budget exhausted", lang)}</span>}
           </div>
-          {sim.categories.length > 0 && <div className="tiny muted mt-1">Categories: {sim.categories.join(", ")}</div>}
-          {sim.piiFound.length > 0 && <div className="tiny muted">PII detected: {sim.piiFound.map((p) => p.type).join(", ")} ({sim.redactions} redaction{sim.redactions === 1 ? "" : "s"})</div>}
-          <div className="tiny muted">Budget: ${sim.budget.spentUsd.toFixed(4)} / ${sim.budget.monthlyBudgetUsd.toFixed(2)} · Allowed providers: {sim.allowedProviders.join(", ") || "none"}</div>
-          {sim.wouldMinimise && <div className="mt-1"><div className="tiny muted">Minimised preview:</div><pre className="code-block tiny" style={{ whiteSpace: "pre-wrap" }}>{sim.minimisedPreview}</pre></div>}
+          {sim.categories.length > 0 && <div className="tiny muted mt-1">{pageLabel("Categories:", lang)}{" "}{sim.categories.map((c) => uiLabel(c, lang)).join(", ")}</div>}
+          {sim.piiFound.length > 0 && <div className="tiny muted">{pageLabel("PII detected:", lang)}{" "}{sim.piiFound.map((p) => uiLabel(p.type, lang)).join(", ")} ({sim.redactions} {pageLabel("redactions", lang)})</div>}
+          <div className="tiny muted">{pageLabel("Budget", lang)}: ${sim.budget.spentUsd.toFixed(4)} / ${sim.budget.monthlyBudgetUsd.toFixed(2)} · {pageLabel("Allowed providers:", lang)} {sim.allowedProviders.join(", ") || "none"}</div>
+          {sim.wouldMinimise && <div className="mt-1"><div className="tiny muted">{pageLabel("Minimised preview:", lang)}</div><pre className="code-block tiny" style={{ whiteSpace: "pre-wrap" }}>{sim.minimisedPreview}</pre></div>}
           <ul className="small muted" style={{ margin: "8px 0 0 18px" }}>{sim.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
         </div>
       )}

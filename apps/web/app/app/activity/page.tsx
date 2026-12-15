@@ -199,7 +199,7 @@ export default function ActivityPage() {
         <h1 className="page-title">{t("activity.title")}</h1>
         <div className="page-head-meta">
           <button type="button" className="btn btn-sm" onClick={exportCsv} disabled={filtered.length === 0}>
-            <Download width={15} height={15} aria-hidden="true" /> {t("activity.export")}
+            <Download width={15} height={15} aria-hidden="true" /> {t("common.export")}
           </button>
         </div>
       </div>

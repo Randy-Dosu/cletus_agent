@@ -1,4 +1,7 @@
 "use client";
+import { pageLabel } from "@/lib/page-labels";
+import { uiLabel } from "@/lib/ui-labels";
+import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
 
 interface DeviceRow {
@@ -13,6 +16,7 @@ interface DeviceRow {
 }
 
 export default function DevicesPage() {
+  const { lang } = usePrefs();
   const [devices, setDevices] = useState<DeviceRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -49,7 +53,7 @@ export default function DevicesPage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message || "Registration failed");
+      setError(data?.error?.message || pageLabel("Registration failed", lang));
       return;
     }
     setCredential(data.credential);
@@ -81,10 +85,10 @@ export default function DevicesPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(data?.error?.message || "Command rejected");
+      setError(data?.error?.message || pageLabel("Command rejected", lang));
       return;
     }
-    setNotice(`Command ${cmdType} queued for delivery (${data.command.status}). Expires ${new Date(data.command.expiresAt).toLocaleTimeString()}.`);
+    setNotice(`Command ${cmdType} queued for delivery (${uiLabel(data.command.status, lang)}). Expires ${new Date(data.command.expiresAt).toLocaleTimeString()}.`);
     openDevice(deviceId);
   }
 
@@ -92,56 +96,56 @@ export default function DevicesPage() {
     <div>
       <div className="page-head">
         <div>
-          <div className="phase">Devices</div>
-          <h1 className="page-title">Local agent devices</h1>
-          <div className="page-sub">Outbound-connected agents only. Standard user, allowlisted roots, no arbitrary shell. Pause or revoke instantly.</div>
+          <div className="phase">{pageLabel("Devices", lang)}</div>
+          <h1 className="page-title">{pageLabel("Local agent devices", lang)}</h1>
+          <div className="page-sub">{pageLabel("Outbound-connected agents only. Standard user, allowlisted roots, no arbitrary shell. Pause or revoke instantly.", lang)}</div>
         </div>
-        <button className="btn btn-sm" onClick={load}>Refresh</button>
+        <button className="btn btn-sm" onClick={load}>{pageLabel("Refresh", lang)}</button>
       </div>
 
       {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
       {notice && <div className="banner banner-ok" style={{ marginBottom: 12 }}>{notice}</div>}
       {credential && (
         <div className="banner banner-warn" style={{ marginBottom: 12 }}>
-          <strong>Device credential (shown once):</strong> <code style={{ wordBreak: "break-all" }}>{credential}</code>
-          <div className="tiny mt-1">Store it only on the device, e.g. <code>CLETUS_DEVICE_TOKEN=… CLETUS_API_URL=http://localhost:3000 npm run agent</code></div>
+          <strong>{pageLabel("Device credential (shown once):", lang)}</strong> <code style={{ wordBreak: "break-all" }}>{credential}</code>
+          <div className="tiny mt-1">{pageLabel("Store it only on the device, e.g.", lang)}{" "}<code>CLETUS_DEVICE_TOKEN=… CLETUS_API_URL=http://localhost:3000 npm run agent</code></div>
         </div>
       )}
 
       <div className="card">
-        <h3>Register a device</h3>
+        <h3>{pageLabel("Register a device", lang)}</h3>
         <form onSubmit={register} className="row">
-          <div className="field grow"><label htmlFor="d-name">Device name</label><input id="d-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Randy's Windows PC" required /></div>
-          <div className="field" style={{ width: 160 }}><label htmlFor="d-plat">Platform</label>
+          <div className="field grow"><label htmlFor="d-name">{pageLabel("Device name", lang)}</label><input id="d-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Randy's Windows PC" required /></div>
+          <div className="field" style={{ width: 160 }}><label htmlFor="d-plat">{pageLabel("Platform", lang)}</label>
             <select id="d-plat" value={platform} onChange={(e) => setPlatform(e.target.value)}>
               <option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option>
             </select>
           </div>
-          <button className="btn btn-primary" disabled={busy}>Register</button>
+          <button className="btn btn-primary" disabled={busy}>{pageLabel("Register", lang)}</button>
         </form>
       </div>
 
       <div className="card">
-        <h3>Devices</h3>
-        {!devices ? <p className="muted">Loading…</p> : devices.length === 0 ? <p className="muted small">No devices registered.</p> : (
+        <h3>{pageLabel("Devices", lang)}</h3>
+        {!devices ? <p className="muted">{pageLabel("Loading…", lang)}</p> : devices.length === 0 ? <p className="muted small">{pageLabel("No devices registered.", lang)}</p> : (
           <table>
-            <thead><tr><th>Device</th><th>Status</th><th>Last seen</th><th>Approved roots</th><th></th></tr></thead>
+            <thead><tr><th>{pageLabel("Device", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("Last seen", lang)}</th><th>{pageLabel("Approved roots", lang)}</th><th></th></tr></thead>
             <tbody>
               {devices.map((d) => (
                 <tr key={d.id}>
                   <td><strong>{d.name}</strong><div className="tiny muted">{d.platform} · agent {d.agentVersion}</div></td>
-                  <td><span className={`badge ${d.status === "active" ? "badge-ok" : d.status === "revoked" ? "badge-danger" : "badge-warn"}`}>{d.status}</span></td>
+                  <td><span className={`badge ${d.status === "active" ? "badge-ok" : d.status === "revoked" ? "badge-danger" : "badge-warn"}`}>{uiLabel(d.status, lang)}</span></td>
                   <td className="tiny">{d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString() : "never"}</td>
                   <td className="tiny mono">{d.approvedRoots.join(", ")}</td>
                   <td className="right nowrap">
-                    <button className="btn btn-sm" onClick={() => openDevice(d.id)}>Manage</button>{" "}
+                    <button className="btn btn-sm" onClick={() => openDevice(d.id)}>{pageLabel("Manage", lang)}</button>{" "}
                     {d.status === "active" ? (
                       <>
-                        <button className="btn btn-sm" onClick={() => setStatus(d.id, "paused")}>Pause</button>{" "}
-                        <button className="btn btn-sm btn-danger" onClick={() => setStatus(d.id, "revoked")}>Revoke</button>
+                        <button className="btn btn-sm" onClick={() => setStatus(d.id, "paused")}>{pageLabel("Pause", lang)}</button>{" "}
+                        <button className="btn btn-sm btn-danger" onClick={() => setStatus(d.id, "revoked")}>{pageLabel("Revoke", lang)}</button>
                       </>
                     ) : (
-                      <button className="btn btn-sm btn-ok" onClick={() => setStatus(d.id, "active")}>Activate</button>
+                      <button className="btn btn-sm btn-ok" onClick={() => setStatus(d.id, "active")}>{pageLabel("Activate", lang)}</button>
                     )}
                   </td>
                 </tr>
@@ -155,43 +159,43 @@ export default function DevicesPage() {
         <div className="card">
           <div className="row between">
             <h3 className="mb-0">{selected.device.name}</h3>
-            <button className="btn btn-sm" onClick={() => setSelected(null)}>Close</button>
+            <button className="btn btn-sm" onClick={() => setSelected(null)}>{pageLabel("Close", lang)}</button>
           </div>
-          <p className="tiny muted">Roots: <span className="mono">{selected.device.approvedRoots.join(", ")}</span> · Apps: {selected.device.allowlistedApps.join(", ")}</p>
+          <p className="tiny muted">{pageLabel("Roots:", lang)}{" "}<span className="mono">{selected.device.approvedRoots.join(", ")}</span> · Apps: {selected.device.allowlistedApps.join(", ")}</p>
           <div className="row" style={{ alignItems: "flex-end" }}>
-            <div className="field" style={{ width: 160 }}><label htmlFor="c-type">Command</label>
+            <div className="field" style={{ width: 160 }}><label htmlFor="c-type">{pageLabel("Command", lang)}</label>
               <select id="c-type" value={cmdType} onChange={(e) => setCmdType(e.target.value)}>
-                <option value="file.list">List files</option>
-                <option value="file.read">Read file</option>
-                <option value="file.create">Create file</option>
-                <option value="file.write">Write file</option>
-                <option value="app.launch">Launch app</option>
-                <option value="dev.status">Device status</option>
+                <option value="file.list">{pageLabel("List files", lang)}</option>
+                <option value="file.read">{pageLabel("Read file", lang)}</option>
+                <option value="file.create">{pageLabel("Create file", lang)}</option>
+                <option value="file.write">{pageLabel("Write file", lang)}</option>
+                <option value="app.launch">{pageLabel("Launch app", lang)}</option>
+                <option value="dev.status">{pageLabel("Device status", lang)}</option>
               </select>
             </div>
             {cmdType === "app.launch" ? (
-              <div className="field grow"><label htmlFor="c-app">App (allowlisted)</label>
+              <div className="field grow"><label htmlFor="c-app">{pageLabel("App (allowlisted)", lang)}</label>
                 <select id="c-app" value={cmdApp} onChange={(e) => setCmdApp(e.target.value)}>
                   {selected.device.allowlistedApps.map((a) => <option key={a} value={a}>{a}</option>)}
                 </select>
               </div>
             ) : cmdType === "dev.status" ? null : (
-              <div className="field grow"><label htmlFor="c-path">Path inside approved root</label>
+              <div className="field grow"><label htmlFor="c-path">{pageLabel("Path inside approved root", lang)}</label>
                 <input id="c-path" value={cmdPath} onChange={(e) => setCmdPath(e.target.value)} placeholder={selected.device.approvedRoots[0] + "/notes.txt"} /></div>
             )}
-            <button className="btn btn-primary" onClick={() => sendCommand(selected.device.id)}>Queue command</button>
+            <button className="btn btn-primary" onClick={() => sendCommand(selected.device.id)}>{pageLabel("Queue command", lang)}</button>
           </div>
-          <p className="tiny muted mt-1">Write/create/write commands execute on the device only if the signed command is valid and unexpired (5 minutes). Arbitrary shell is unavailable.</p>
+          <p className="tiny muted mt-1">{pageLabel("Write/create/write commands execute on the device only if the signed command is valid and unexpired (5 minutes). Arbitrary shell is unavailable.", lang)}</p>
 
-          <h4 className="mt-2">Recent commands</h4>
-          {selected.commands.length === 0 ? <p className="muted small">No commands yet.</p> : (
+          <h4 className="mt-2">{pageLabel("Recent commands", lang)}</h4>
+          {selected.commands.length === 0 ? <p className="muted small">{pageLabel("No commands yet.", lang)}</p> : (
             <table>
-              <thead><tr><th>Type</th><th>Status</th><th>Queued</th><th>Result</th></tr></thead>
+              <thead><tr><th>{pageLabel("Type", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("Queued", lang)}</th><th>{pageLabel("Result", lang)}</th></tr></thead>
               <tbody>
                 {selected.commands.map((c) => (
                   <tr key={c.id}>
                     <td className="mono tiny">{c.type}</td>
-                    <td><span className={`badge ${c.status === "completed" ? "badge-ok" : c.status === "failed" ? "badge-danger" : "badge-warn"}`}>{c.status}</span></td>
+                    <td><span className={`badge ${c.status === "completed" ? "badge-ok" : c.status === "failed" ? "badge-danger" : "badge-warn"}`}>{uiLabel(c.status, lang)}</span></td>
                     <td className="tiny">{new Date(c.createdAt).toLocaleString()}</td>
                     <td className="tiny">{c.error || c.result?.summary || "—"}</td>
                   </tr>

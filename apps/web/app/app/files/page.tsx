@@ -248,7 +248,7 @@ export default function FilesPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1 className="page-title">{t("files.title")} <span className="phase">Beta</span></h1>
+        <h1 className="page-title">{t("files.title")} <span className="phase">{t("files.beta")}</span></h1>
         <div className="page-head-meta">
           <span>{t("files.quota", { used: fmtBytes(used), quota: fmtBytes(quota) })}</span>
         </div>
@@ -275,8 +275,8 @@ export default function FilesPage() {
         onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files?.length) onFiles(e.dataTransfer.files); }}
       >
         <Upload aria-hidden="true" />
-        <p className="dropzone-title">{t("files.dropzoneTitle")}</p>
-        <p className="muted small" style={{ marginBottom: 10 }}>{t("files.dropzoneSub")}</p>
+        <p className="dropzone-title">{t("files.dropTitle")}</p>
+        <p className="muted small" style={{ marginBottom: 10 }}>{t("files.dropSub")}</p>
         <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { if (e.target.files?.length) onFiles(e.target.files); }} aria-label={t("files.choose")} />
         <button type="button" className="btn" onClick={() => inputRef.current?.click()} disabled={Boolean(uploading)}>
           {uploading ? t("files.uploading", { pct: uploading.pct }) : t("files.choose")}
@@ -302,7 +302,7 @@ export default function FilesPage() {
         <p className="muted">{t("common.loading")}</p>
       ) : visible.length === 0 ? (
         <div className="card">
-          <p style={{ fontWeight: 700, marginBottom: 4 }}>{query ? t("files.noMatch") : t("files.emptyTitle")}</p>
+          <p style={{ fontWeight: 700, marginBottom: 4 }}>{query ? t("files.noMatch") : t("files.noFiles")}</p>
           <p className="muted small" style={{ marginBottom: 0 }}>{query ? t("files.noMatchSub") : t("files.emptySub")}</p>
         </div>
       ) : (
