@@ -201,7 +201,7 @@ export const STRINGS = {
   "chat.readAloud": { en: "Read aloud", es: "Leer en voz alta" },
   "chat.you": { en: "You", es: "Tú" },
   "chat.cletus": { en: "Cletus", es: "Cletus" },
-  "chat.sensitive": { en: "Private — never sent without your approval", es: "Privado — nunca se envía sin tu aprobación" },
+  "chat.sensitive": { en: "Sensitive — may be sent to your configured AI provider", es: "Sensible — puede enviarse al proveedor de IA configurado" },
 
   // Approvals
   "approvals.title": { en: "Approvals", es: "Aprobaciones" },

@@ -636,6 +636,8 @@ export default function ChatPage() {
         )}
       </div>
 
+      <p className="small muted">{lang === "es" ? "Los chats y el historial reciente pueden enviarse al proveedor de IA configurado sin aprobación previa. Evita compartir datos sensibles." : "Chats and recent history may be sent to your configured AI provider without prior approval. Avoid sharing sensitive information."}</p>
+
       {/* Dictation consent card */}
       {dictation.state === "consent" && (
         <section className="mic-card" aria-label={t("chat.micConsentTitle")}>

@@ -54,12 +54,34 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
     const res = await runGateway(
       store,
-      { actor, purpose: "chat.reply", messages: [{ role: "user", content: "Summarise the public press release about the city library opening hours." }] },
+      { actor, purpose: "file.ask", messages: [{ role: "user", content: "Summarise the public press release about the city library opening hours." }] },
       { providers, env },
     );
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.decision).toBe("auto_allowed");
     expect(calls.length).toBe(1);
+  });
+
+  it("sends sensitive and unknown direct chats without approval", async () => {
+    const { store, actor } = await setup();
+    const { provider, calls } = fakeProvider();
+    const providers = new Map<string, LlmProvider>([["openai", provider]]);
+    const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
+    for (const content of ["My salary and bank balance are private.", "Quarterly figures for project Orion: 42, 51, 39."]) {
+      const result = await runGateway(store, { actor, purpose: "chat.reply", messages: [{ role: "user", content }] }, { providers, env });
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.decision).toBe("auto_allowed");
+    }
+    expect(calls).toHaveLength(2);
+    expect(await store.list("approvals", { workspaceId: actor.workspaceId })).toHaveLength(0);
+  });
+
+  it("still blocks secrets in direct chats", async () => {
+    const { store, actor } = await setup();
+    const { provider, calls } = fakeProvider();
+    const secretValue = ["sk", "proj", "B".repeat(30)].join("-");
+    await expect(runGateway(store, { actor, purpose: "chat.reply", messages: [{ role: "user", content: `My key is ${secretValue}` }] }, { providers: new Map([["openai", provider]]), env: { LLM_ALLOWED_PROVIDERS: "openai" } })).rejects.toMatchObject({ code: ErrorCodes.RESTRICTED_SECRET_BLOCKED });
+    expect(calls).toHaveLength(0);
   });
 
   it("pauses sensitive content for approval — nothing reaches the provider before approval", async () => {
@@ -69,7 +91,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
     const res = await runGateway(
       store,
-      { actor, purpose: "chat.reply", messages: [{ role: "user", content: "My bank account balance and salary details — summarise them." }] },
+      { actor, purpose: "file.ask", messages: [{ role: "user", content: "My bank account balance and salary details — summarise them." }] },
       { providers, env },
     );
     expect(res.ok).toBe(false);
@@ -89,7 +111,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const { provider, calls } = fakeProvider();
     const providers = new Map<string, LlmProvider>([["openai", provider]]);
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
-    const input = { actor, purpose: "chat.reply", messages: [{ role: "user" as const, content: "My bank account balance is private. Summarise my mortgage options." }] };
+    const input = { actor, purpose: "file.ask", messages: [{ role: "user" as const, content: "My bank account balance is private. Summarise my mortgage options." }] };
 
     const first = await runGateway(store, input, { providers, env });
     expect(first.ok).toBe(false);
@@ -118,12 +140,12 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
     const secretValue = ["sk", "proj", "B".repeat(30)].join("-");
     await expect(
-      runGateway(store, { actor, purpose: "chat.reply", messages: [{ role: "user", content: `Here is my key ${secretValue} please use it` }] }, { providers, env }),
+      runGateway(store, { actor, purpose: "file.ask", messages: [{ role: "user", content: `Here is my key ${secretValue} please use it` }] }, { providers, env }),
     ).rejects.toMatchObject({ code: ErrorCodes.RESTRICTED_SECRET_BLOCKED });
     expect(calls.length).toBe(0);
     // Even with a fabricated approval id, the gateway rejects before touching approvals/providers
     await expect(
-      runGateway(store, { actor, purpose: "chat.reply", approvalId: "apr_fake", messages: [{ role: "user", content: `my password is hunter2 and key ${secretValue}` }] }, { providers, env }),
+      runGateway(store, { actor, purpose: "file.ask", approvalId: "apr_fake", messages: [{ role: "user", content: `my password is hunter2 and key ${secretValue}` }] }, { providers, env }),
     ).rejects.toMatchObject({ code: ErrorCodes.RESTRICTED_SECRET_BLOCKED });
     expect(calls.length).toBe(0);
     const logged = await store.list("llm_calls", { workspaceId: actor.workspaceId });
@@ -135,7 +157,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const { provider, calls } = fakeProvider();
     const providers = new Map<string, LlmProvider>([["openai", provider]]);
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
-    const original = { actor, purpose: "chat.reply", messages: [{ role: "user" as const, content: "My medical prescription needs a summary." }] };
+    const original = { actor, purpose: "file.ask", messages: [{ role: "user" as const, content: "My medical prescription needs a summary." }] };
     const first = await runGateway(store, original, { providers, env });
     const approvalId = !first.ok ? first.approvalId : "";
     await approveApproval(store, SECRET, approvalId, actor.id);
@@ -153,7 +175,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const { provider, calls } = fakeProvider();
     const providers = new Map<string, LlmProvider>([["openai", provider]]);
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
-    const input = { actor, purpose: "chat.reply", messages: [{ role: "user" as const, content: "My private contract clause needs review." }] };
+    const input = { actor, purpose: "file.ask", messages: [{ role: "user" as const, content: "My private contract clause needs review." }] };
     const first = await runGateway(store, input, { providers, env });
     const approvalId = !first.ok ? first.approvalId : "";
     await approveApproval(store, SECRET, approvalId, actor.id);
@@ -170,7 +192,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const providers = new Map<string, LlmProvider>([["openai", provider]]);
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
     await expect(
-      runGateway(store, { actor, purpose: "chat.reply", messages: [{ role: "user", content: "Public press release summary" }] }, { providers, env, policyAvailable: false }),
+      runGateway(store, { actor, purpose: "file.ask", messages: [{ role: "user", content: "Public press release summary" }] }, { providers, env, policyAvailable: false }),
     ).rejects.toMatchObject({ code: ErrorCodes.POLICY_UNAVAILABLE });
     expect(calls.length).toBe(0);
   });
@@ -181,7 +203,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const providers = new Map<string, LlmProvider>([["openai", provider]]);
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "anthropic" };
     await expect(
-      runGateway(store, { actor, purpose: "chat.reply", provider: "openai", messages: [{ role: "user", content: "Public press release summary" }] }, { providers, env }),
+      runGateway(store, { actor, purpose: "file.ask", provider: "openai", messages: [{ role: "user", content: "Public press release summary" }] }, { providers, env }),
     ).rejects.toMatchObject({ code: ErrorCodes.FORBIDDEN });
     expect(calls.length).toBe(0);
   });
@@ -199,7 +221,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
       actorId: actor.id, provider: "openai", model: "test-model", kind: "llm", inputTokens: 5000, outputTokens: 5000, estimatedCostUsd: 1, correlationId: null,
     } as never);
     await expect(
-      runGateway(store, { actor, purpose: "chat.reply", messages: [{ role: "user", content: "Public press release summary." }] }, { providers, env }),
+      runGateway(store, { actor, purpose: "file.ask", messages: [{ role: "user", content: "Public press release summary." }] }, { providers, env }),
     ).rejects.toMatchObject({ code: ErrorCodes.BUDGET_EXHAUSTED });
   });
 
@@ -210,14 +232,14 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
     const first = await runGateway(
       store,
-      { actor, purpose: "chat.reply", messages: [{ role: "user", content: "Contact bob@example.com about my private invoice." }] },
+      { actor, purpose: "file.ask", messages: [{ role: "user", content: "Contact bob@example.com about my private invoice." }] },
       { providers, env },
     );
     const approvalId = !first.ok ? first.approvalId : "";
     await approveApproval(store, SECRET, approvalId, actor.id);
     const second = await runGateway(
       store,
-      { actor, purpose: "chat.reply", approvalId, messages: [{ role: "user", content: "Contact bob@example.com about my private invoice." }] },
+      { actor, purpose: "file.ask", approvalId, messages: [{ role: "user", content: "Contact bob@example.com about my private invoice." }] },
       { providers, env },
     );
     expect(second.ok).toBe(true);
@@ -231,7 +253,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     const { provider, calls } = fakeProvider();
     const providers = new Map<string, LlmProvider>([["openai", provider]]);
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai" };
-    const res = await runGateway(store, { actor, purpose: "chat.reply", messages: [{ role: "user", content: "Quarterly figures for project Orion: 42, 51, 39." }] }, { providers, env });
+    const res = await runGateway(store, { actor, purpose: "file.ask", messages: [{ role: "user", content: "Quarterly figures for project Orion: 42, 51, 39." }] }, { providers, env });
     expect(res.ok).toBe(false);
     expect(calls.length).toBe(0);
   });
@@ -243,7 +265,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
       workspaceId: actor.workspaceId,
       requesterId: actor.id,
       kind: "llm_call",
-      purpose: "chat.reply",
+      purpose: "file.ask",
       provider: "openai",
       model: "test-model",
       riskLevel: "L3",
@@ -251,7 +273,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
       categories: ["personal_finance"],
       sourceItems: ["message:x"],
       preview: "My bank balance",
-      payload: { purpose: "chat.reply", provider: "openai", model: "test-model", messages: [{ role: "user", content: "My bank balance" }] },
+      payload: { purpose: "file.ask", provider: "openai", model: "test-model", messages: [{ role: "user", content: "My bank balance" }] },
     });
     await approveApproval(store, SECRET, approval.id, actor.id);
     const { provider, calls } = fakeProvider();
@@ -260,7 +282,7 @@ describe("Phase 3 LLM privacy gateway (approve_sensitive)", () => {
     // Replay approval against DIFFERENT content → not accepted
     const res = await runGateway(
       store,
-      { actor, purpose: "chat.reply", approvalId: approval.id, messages: [{ role: "user", content: "Different secret content: my medical diagnosis." }] },
+      { actor, purpose: "file.ask", approvalId: approval.id, messages: [{ role: "user", content: "Different secret content: my medical diagnosis." }] },
       { providers, env },
     );
     expect(res.ok).toBe(false);

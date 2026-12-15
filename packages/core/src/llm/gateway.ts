@@ -22,7 +22,8 @@ import {
  *
  * Policy `approve_sensitive`:
  *  - public/non-sensitive content → automatic to an owner-approved provider
- *  - sensitive/private content     → pause; create exact approval bound to action hash, actor, expiry
+ *  - direct chat replies           → send without a per-message approval
+ *  - other sensitive content      → pause; create exact approval bound to action hash, actor, expiry
  *  - restricted secrets            → hard block (never sent, even if user approves)
  *  - unknown content               → treated as sensitive
  *  - fail closed if classification/policy/unapproved provider
@@ -223,7 +224,7 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
   let decision: GatewayDecision = "auto_allowed";
   let approvalId: string | undefined;
 
-  const requiresApproval = classification !== "public" && providerId !== "offline";
+  const requiresApproval = input.purpose !== "chat.reply" && classification !== "public" && providerId !== "offline";
 
   if (requiresApproval) {
     const purpose = input.purpose;

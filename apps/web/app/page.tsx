@@ -40,7 +40,7 @@ function Landing() {
           <Lock aria-hidden="true" style={{ color: "var(--primary)", marginBottom: 8 }} />
           <h3>{pageLabel("Private by default", lang)}</h3>
           <p className="muted small mb-0">
-            {pageLabel("Private content pauses for a plain-language question that shows the exact text, the AI provider and when the request expires. Passwords and keys are never sent.", lang)}
+            {pageLabel("Chats may be sent to your configured AI provider without approval. Passwords and keys are blocked; other sensitive workflows may still require approval.", lang)}
           </p>
         </div>
         <div className="card">

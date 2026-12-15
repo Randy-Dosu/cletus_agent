@@ -20,9 +20,9 @@ function Content() {
         </ul>
       </div>
       <div className="card">
-        <h3>{pageLabel("External processing (approve_sensitive)", lang)}</h3>
+        <h3>{pageLabel("External processing", lang)}</h3>
         <p className="small">
-          {pageLabel("Content classified as public/non-sensitive may be sent automatically to an owner-approved model provider. Private or sensitive content is never sent without an explicit, one-time approval bound to provider, model, purpose, exact content preview and expiry. Passwords, API keys, tokens, cookies and private keys are blocked and never sent, even with approval. Unknown content is treated as sensitive.", lang)}{" "}</p>
+          {pageLabel("Chats, including sensitive content and recent conversation history, may be sent to your configured external AI provider without per-message approval. Other sensitive workflows still require approval. Detected passwords, API keys, tokens, cookies and private keys are blocked. Personal information may be redacted before sending.", lang)}{" "}</p>
         <p className="small muted">
           {pageLabel("Content sent to an external provider leaves Cletus-controlled infrastructure and is processed under that provider&apos;s policies and contractual settings. Cletus governs what it sends but cannot guarantee provider handling beyond documented commitments.", lang)}{" "}</p>
       </div>
