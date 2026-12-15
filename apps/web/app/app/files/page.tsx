@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { FileText, Search, Trash2, Upload, X } from "lucide-react";
+import { FileText, Search, Upload, X } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
 import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import { fmtBytes } from "@/lib/format";
@@ -19,7 +19,7 @@ interface FileRow {
   createdAt: string;
 }
 
-const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.xlsx,.zip";
+const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.csv,.json,.zip";
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export default function FilesPage() {
@@ -53,9 +53,9 @@ export default function FilesPage() {
       setUsed(data.usedBytes || 0);
       setQuota(data.quotaBytes || 500 * 1024 * 1024);
     } else {
-      setError(data?.error?.message || "Could not load files");
+      setError(t("files.loadFailed"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -124,7 +124,7 @@ export default function FilesPage() {
       } else if (outcome.status === 415) {
         setError(t("files.unsupportedType", { name: file.name }));
       } else {
-        setError(e?.message || "Upload failed");
+        setError(t("files.uploadFailed"));
       }
       return;
     }
@@ -136,7 +136,7 @@ export default function FilesPage() {
       await fetch(`/api/files/${record.id}/process`, { method: "POST" }).catch(() => undefined);
       await load();
     }
-    announce(lang === "es" ? `"${file.name}" subido` : `"${file.name}" uploaded`);
+    announce(t("files.uploadedToast", { name: `"${file.name}"` }));
   }
 
   async function onFiles(list: FileList | File[]) {
@@ -152,12 +152,11 @@ export default function FilesPage() {
     const res = await fetch(`/api/files/${deleteTarget.id}`, { method: "DELETE" });
     setRemoving(null);
     if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setError(d?.error?.message || "Could not delete the file");
+      setError(t("files.deleteFailed"));
       return;
     }
     setDeleteTarget(null);
-    announce(lang === "es" ? "Archivo eliminado" : "File deleted");
+    announce(t("files.deletedToast"));
     load();
   }
 
@@ -182,7 +181,7 @@ export default function FilesPage() {
     const data = await res.json().catch(() => ({}));
     setAskBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message || "Could not ask about this file");
+      setError(t("files.askFailed"));
       return;
     }
     if (data.status === "approval_required" && data.approval) {
@@ -199,8 +198,7 @@ export default function FilesPage() {
     setAskApprovalError(null);
     const aRes = await fetch(`/api/approvals/${askApprovalId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "approve" }) });
     if (!aRes.ok) {
-      const d = await aRes.json().catch(() => ({}));
-      setAskApprovalError(d?.error?.message || "Approval failed");
+      setAskApprovalError(t("files.approvalFailed"));
       setAskApprovalBusy(false);
       return;
     }
@@ -215,7 +213,7 @@ export default function FilesPage() {
     if (res.ok && data.status === "answered") {
       setAskAnswer({ text: askMode === "summarize" ? data.summary : data.answer, from: `${data.provider || "provider"}/${data.model || "model"}` });
     } else if (!res.ok) {
-      setAskApprovalError(data?.error?.message || "Could not complete the request");
+      setAskApprovalError(t("files.completeFailed"));
     }
   }
 
@@ -277,8 +275,8 @@ export default function FilesPage() {
         <Upload aria-hidden="true" />
         <p className="dropzone-title">{t("files.dropTitle")}</p>
         <p className="muted small" style={{ marginBottom: 10 }}>{t("files.dropSub")}</p>
-        <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { if (e.target.files?.length) onFiles(e.target.files); }} aria-label={t("files.choose")} />
-        <button type="button" className="btn" onClick={() => inputRef.current?.click()} disabled={Boolean(uploading)}>
+        <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { if (e.target.files?.length) onFiles(e.target.files); }} aria-label={t("files.chooseFiles")} />
+        <button type="button" className="btn" onClick={() => inputRef.current?.click()} disabled={Boolean(uploading)} aria-label={uploading ? undefined : t("files.chooseFiles")}>
           {uploading ? t("files.uploading", { pct: uploading.pct }) : t("files.choose")}
         </button>
         <p className="tiny muted" style={{ marginTop: 10, marginBottom: 0 }}>{t("files.privacyNote")}</p>
@@ -288,14 +286,14 @@ export default function FilesPage() {
         <div className="input-wrap" style={{ maxWidth: 320, flex: 1 }}>
           <Search width={16} height={16} aria-hidden="true" style={{ position: "absolute", left: 10, top: 11, color: "var(--muted)" }} />
           <input
-            aria-label={lang === "es" ? "Buscar archivos" : "Search files"}
-            placeholder={lang === "es" ? "Buscar archivos" : "Search files"}
+            aria-label={t("files.search")}
+            placeholder={t("files.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             style={{ paddingLeft: 34 }}
           />
         </div>
-        <span className="tiny muted">{files ? (lang === "es" ? `${visible.length} archivos` : `${visible.length} files`) : ""}</span>
+        <span className="tiny muted">{files ? t(visible.length === 1 ? "files.countOne" : "files.countMany", { count: visible.length }) : ""}</span>
       </div>
 
       {!files ? (
@@ -317,7 +315,7 @@ export default function FilesPage() {
                   <div className="file-name">{f.filename}</div>
                   <div className="file-meta">
                     {fmtBytes(f.size)}
-                    {f.pageCount ? ` · ${f.pageCount} ${lang === "es" ? "págs." : "pp."}` : ""}
+                    {f.pageCount ? ` · ${f.pageCount} ${t("files.pagesAbbrev")}` : ""}
                     {" · "}
                     {new Date(f.createdAt).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "short" })}
                   </div>
@@ -330,7 +328,7 @@ export default function FilesPage() {
                   ) : f.status === "parsed" ? (
                     <>
                       <button type="button" className="btn btn-sm" onClick={() => { setAskFile(f); setAskMode("summarize"); setAskText(""); setAskAnswer(null); setAskApproval(null); setAskApprovalError(null); setAskApprovalId(null); }}>
-                        {lang === "es" ? "Preguntar" : "Ask"}
+                        {t("common.ask")}
                       </button>
                       <button type="button" className="btn-link danger-link" onClick={() => setDeleteTarget(f)} disabled={removing === f.id}>
                         {t("common.delete")}
@@ -339,7 +337,7 @@ export default function FilesPage() {
                   ) : (
                     <>
                       <button type="button" className="btn btn-sm" onClick={() => { setAskFile(f); setAskMode("summarize"); setAskText(""); setAskAnswer(null); setAskApproval(null); setAskApprovalError(null); setAskApprovalId(null); }}>
-                        {lang === "es" ? "Preguntar" : "Ask"}
+                        {t("common.ask")}
                       </button>
                       <button type="button" className="btn-link danger-link" onClick={() => setDeleteTarget(f)} disabled={removing === f.id}>
                         {t("common.delete")}
@@ -354,8 +352,8 @@ export default function FilesPage() {
       )}
 
       <p className="tiny muted" style={{ marginTop: 14 }}>
-        {lang === "es" ? "Tus archivos son privados. Solo tú puedes verlos y nada se analiza hasta que lo pidas." : "Your files are private. Only you can see them, and nothing is analysed until you ask."}{" "}
-        <Link href="/app/settings?tab=privacy">{lang === "es" ? "Privacidad" : "Privacy"}</Link>
+        {t("files.privacyDetail")}{" "}
+        <Link href="/app/settings?tab=privacy">{t("files.privacyLink")}</Link>
       </p>
 
       {/* Ask about this file panel */}
@@ -363,27 +361,27 @@ export default function FilesPage() {
         <div className="modal-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !askBusy) setAskFile(null); }}>
           <div className="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="ask-file-title">
             <div className="row between" style={{ marginBottom: 6 }}>
-              <h2 id="ask-file-title" style={{ margin: 0 }}>{lang === "es" ? "Preguntar sobre este archivo" : "Ask about this file"}</h2>
+              <h2 id="ask-file-title" style={{ margin: 0 }}>{t("files.askTitle")}</h2>
               <button type="button" className="icon-btn" onClick={() => setAskFile(null)} aria-label={t("common.close")}><X aria-hidden="true" /></button>
             </div>
             <p className="small muted" style={{ marginTop: 0 }}>{askFile.filename}</p>
             <div className="pill-row" role="tablist" style={{ marginBottom: 10 }}>
               <button type="button" role="tab" aria-selected={askMode === "summarize"} className={`pill${askMode === "summarize" ? " active" : ""}`} onClick={() => setAskMode("summarize")}>
-                {lang === "es" ? "Resumir" : "Summarise"}
+                {t("files.summarise")}
               </button>
               <button type="button" role="tab" aria-selected={askMode === "ask"} className={`pill${askMode === "ask" ? " active" : ""}`} onClick={() => setAskMode("ask")}>
-                {lang === "es" ? "Hacer una pregunta" : "Ask a question"}
+                {t("files.askQuestion")}
               </button>
             </div>
             {askMode === "ask" && (
               <div className="field">
-                <label htmlFor="ask-q">{lang === "es" ? "Tu pregunta" : "Your question"}</label>
-                <input id="ask-q" value={askText} onChange={(e) => setAskText(e.target.value)} placeholder={lang === "es" ? "¿Cuál es la fecha límite?" : "What is the deadline?"} />
+                <label htmlFor="ask-q">{t("files.yourQuestion")}</label>
+                <input id="ask-q" value={askText} onChange={(e) => setAskText(e.target.value)} placeholder={t("files.questionExample")} />
               </div>
             )}
             {askFile.status !== "parsed" && (
               <div className="banner banner-warn" style={{ marginBottom: 10 }}>
-                {lang === "es" ? "Este archivo no se pudo analizar, así que Cletus no puede leerlo." : "This file could not be analysed, so Cletus cannot read it."}
+                {t("files.unreadable")}
               </div>
             )}
             {askApproval && (
@@ -405,7 +403,7 @@ export default function FilesPage() {
               <div className="modal-actions">
                 <button type="button" className="btn" onClick={() => setAskFile(null)}>{t("common.close")}</button>
                 <button type="button" className="btn btn-primary" disabled={askBusy || askFile.status !== "parsed" || (askMode === "ask" && !askText.trim())} onClick={() => ask(askMode)}>
-                  {askBusy ? t("common.working") : askMode === "summarize" ? (lang === "es" ? "Resumir archivo" : "Summarise file") : (lang === "es" ? "Preguntar" : "Ask")}
+                  {askBusy ? t("common.working") : askMode === "summarize" ? t("files.summariseFile") : t("common.ask")}
                 </button>
               </div>
             )}
@@ -417,11 +415,9 @@ export default function FilesPage() {
       {deleteTarget && (
         <div className="modal-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setDeleteTarget(null); }}>
           <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="del-file-title">
-            <h2 id="del-file-title">{lang === "es" ? "¿Eliminar este archivo?" : "Delete this file?"}</h2>
+            <h2 id="del-file-title">{t("files.deleteConfirmTitle")}</h2>
             <p className="muted">
-              {lang === "es"
-                ? `"${deleteTarget.filename}" y su texto extraído se eliminarán de forma permanente. Esta acción no se puede deshacer.`
-                : `"${deleteTarget.filename}" and its extracted text will be permanently removed. This cannot be undone.`}
+              {t("files.deleteConfirmBody", { name: `"${deleteTarget.filename}"` })}
             </p>
             <div className="modal-actions">
               <button type="button" className="btn" onClick={() => setDeleteTarget(null)} disabled={removing === deleteTarget.id}>{t("common.cancel")}</button>
