@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
+import { chatWelcome } from "@/lib/greeting";
 import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import { useDictation } from "@/components/useDictation";
 
@@ -96,6 +97,9 @@ export default function ChatPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [online, setOnline] = useState(true);
   const [micAnnounce, setMicAnnounce] = useState("");
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [localNow, setLocalNow] = useState<Date | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -166,6 +170,28 @@ export default function ChatPage() {
     }
     return false;
   }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/me", { cache: "no-store", signal: controller.signal })
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (!controller.signal.aborted && data?.authenticated && typeof data.user?.displayName === "string") {
+          setDisplayName(data.user.displayName);
+        }
+      })
+      .catch(() => undefined) // A failed profile lookup still gets a guest greeting.
+      .finally(() => { if (!controller.signal.aborted) setProfileLoaded(true); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => setLocalNow(new Date());
+    refresh(); // Compute on the client; server time may be in another timezone.
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, []);
 
   useEffect(() => {
     loadConversations();
@@ -493,7 +519,7 @@ export default function ChatPage() {
       <div className="chat-scroll" ref={scrollRef} aria-live="polite">
         {showEmpty && (
           <div className="col" style={{ gap: 4 }}>
-            <p style={{ fontWeight: 700, marginBottom: 0 }}>{t("chat.emptyTitle")}</p>
+            <p className="chat-welcome">{profileLoaded && localNow ? chatWelcome(localNow, displayName, lang) : t("chat.emptyTitle")}</p>
             <p className="muted" style={{ marginBottom: 0 }}>{t("chat.emptySub")}</p>
             <div className="example-prompts">
               {(lang === "es" ? EXAMPLES_ES : EXAMPLES_EN).map((p) => (
