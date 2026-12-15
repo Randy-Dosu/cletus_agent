@@ -83,7 +83,7 @@ export function parseRss(xml: string, topic: NewsTopic, now = Date.now()): Headl
     try { url = new URL(link); } catch { continue; }
     if (!title || url.protocol !== "https:" || !["www.bbc.co.uk", "www.bbc.com"].includes(url.hostname)) continue;
     if (!Number.isFinite(publishedAt.getTime()) || publishedAt.getTime() > now + 3600_000 || now - publishedAt.getTime() > 7 * 86400_000) continue;
-    headlines.push({ title, url: url.href, publishedAt: publishedAt.toISOString(), topic, source: "BBC News" });
+    headlines.push({ title, url: url.href, publishedAt: publishedAt.toISOString(), topic, source: topic === "sports" ? "BBC Sport" : "BBC News" });
     if (headlines.length >= 12) break;
   }
   return headlines.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -120,7 +120,7 @@ export async function fetchTopic(topic: NewsTopic, now = Date.now()): Promise<He
 export function combineHeadlines(groups: Headline[][]): Headline[] {
   const seen = new Set<string>();
   const combined: Headline[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     for (const group of groups) {
       const story = group[i];
       if (story && !seen.has(story.url)) {

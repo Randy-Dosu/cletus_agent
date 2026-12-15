@@ -51,6 +51,8 @@ describe("personalized news", () => {
     expect(mock).toHaveBeenCalledTimes(1);
     expect(mock.mock.calls[0][0]).toBe(NEWS_FEEDS.science);
     expect(combineHeadlines([a, b])).toHaveLength(1);
+    const many = Array.from({ length: 10 }, (_, i) => ({ ...a[0], url: `${a[0].url}/${i}` }));
+    expect(combineHeadlines([many])).toHaveLength(8);
   });
 
   it("reports failed feeds rather than showing invented headlines", async () => {

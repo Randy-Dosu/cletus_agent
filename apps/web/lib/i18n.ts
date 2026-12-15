@@ -37,7 +37,7 @@ export const STRINGS: Dict = {
 
   // News
   "news.title": { en: "Your news", es: "Tus noticias" },
-  "news.source": { en: "Latest from BBC News · opens on BBC", es: "Últimas de BBC News · se abre en BBC" },
+  "news.source": { en: "Latest from BBC News & Sport · opens on BBC", es: "Últimas de BBC News y Sport · se abre en BBC" },
   "news.customize": { en: "Edit topics", es: "Editar temas" },
   "news.chooseTopics": { en: "Choose up to five topics", es: "Elige hasta cinco temas" },
   "news.memoryHint": { en: "Approved interests saved in Memory are included automatically.", es: "Los intereses aprobados guardados en Memoria se incluyen automáticamente." },
