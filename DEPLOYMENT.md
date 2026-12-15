@@ -12,7 +12,7 @@ Define backup frequency, retention, recovery point/time objectives and test rest
 |---|---|
 | Supabase project | `cletus` — ref `abziopqkkroyavwdqcva`, region `eu-west-1`, free plan, Postgres 17 |
 | Database migrations | `packages/db/migrations/0001`–`0004` applied (recorded as `cletus_0001_init` … `cletus_0004_operations`): 31 tables with RLS enabled + forced, 47 policies, 5 private buckets (`uploads`, `artifacts`, `project-knowledge`, `audio`, `voice-assets`) |
-| Vercel project | `cletus` — `prj_BUIm1Tv3hVwq8NHNT8vLiabkFsa2` (team Rancle Technologies), framework nextjs, root directory `apps/web`, linked to `Randy-Dosu/cletus_agent` |
+| Vercel project | `cletus` — `prj_BUIm1Tv3hVwq8NHNT8vLiabkFsa2` (team Rancle Technologies), framework nextjs (**Next.js 16.5.1**, Turbopack build), root directory `apps/web`, linked to `Randy-Dosu/cletus_agent` |
 | Production URL | https://cletus-rancle-technologies.vercel.app |
 | Cloud mode | `CLETUS_MODE=cloud`; store = Supabase PostgREST (service-role key, server-side only); object storage = Supabase Storage REST (private buckets) |
 

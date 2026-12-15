@@ -19,4 +19,4 @@ Tracks what is actually implemented in code per phase, with honest gaps. Spec do
 
 ## Runtime modes
 - **Demo/offline mode (default when Supabase env is absent):** runs the web app with a local JSON data store under `.data/` and a deterministic offline LLM provider so every flow can be demonstrated without cloud credentials. Clearly labelled in the UI.
-- **Supabase/cloud mode:** enabled when Supabase env vars and provider keys are configured; SQL migrations and RLS live in `packages/db`. Deployed reference: Supabase project `abziopqkkroyavwdqcva` (eu-west-1) + Vercel project `cletus` (root `apps/web`).
+- **Supabase/cloud mode:** enabled when Supabase env vars and provider keys are configured; SQL migrations and RLS live in `packages/db`. Deployed reference: Supabase project `abziopqkkroyavwdqcva` (eu-west-1) + Vercel project `cletus` (root `apps/web`, Next.js 16.5.1).

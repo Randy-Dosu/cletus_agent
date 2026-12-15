@@ -34,6 +34,9 @@ const nextConfig = {
   transpilePackages: ["@cletus/core"],
   poweredByHeader: false,
   reactStrictMode: true,
+  // Next 16 writes an apps/web/AGENTS.md file on dev/build; keep the repo tree clean.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Allow the proxied preview host to load dev assets (Next 15.5+ dev origin check).
   allowedDevOrigins: ["*.e2b.app", "*.arena.ai", "*.arena.dev", "localhost", "127.0.0.1"],
   serverExternalPackages: ["pdf-parse", "mammoth", "xlsx", "jszip"],

@@ -12,7 +12,7 @@
     "@cletus/core": "*",
     "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
-    "next": "15.5.29",
+    "next": "16.5.1",
     "pdf-parse": "^2.4.5",
     "react": "19.1.10",
     "react-dom": "19.1.10",

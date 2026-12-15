@@ -21,7 +21,8 @@
 - WhatsApp/Instagram personal-account automation intentionally not offered (requires business API eligibility).
 - Browser automation is not included; desktop app is a headless Node agent (Electron shell and Windows installer signing pending a Windows build environment).
 - Supabase schema applied and verified live (`0001`–`0004`: 31 tables with RLS enabled+forced, 47 policies, 5 private buckets); an external penetration test is still pending. Object storage uses Supabase Storage REST in cloud mode and local disk in demo mode.
-- `npm audit` currently reports **0 vulnerabilities** (patched `postcss` 8.5.35 pinned via a root npm override).
+- **Next.js 16.5.1** (upgraded from 15.5.29): builds on Turbopack by default, requires Node 20.9+, React 19. API routes were already `params`-async via `withApi`; the app has no middleware and no `next/image` usage, so no source changes were needed. Next 16's auto-generated agent/upgrade notes are disabled in `next.config.mjs` (`agentRules: false`, `experimental.agentUpgrade: false`).
+- `npm audit` currently reports **0 vulnerabilities** (patched `postcss` 8.5.35 pinned via a root npm override for Vite; Next 16's own `postcss` 8.5.23 is clean).
 - Security headers in non-production builds allow same-origin preview embedding; production builds send `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
 
 **Upgrade / rollback**
