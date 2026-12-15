@@ -1,0 +1,22 @@
+# Cletus Implementation Status
+
+Tracks what is actually implemented in code per phase, with honest gaps. Spec documents remain the source of requirements.
+
+| Phase | Status | Notes |
+|---|---|---|
+| 0 Discovery | Baseline recorded | `docs/phase-00/*`, ADR-10..14 proposed (pending owner acceptance) |
+| 1 Foundation | Pending | |
+| 2 Identity & data | Pending | |
+| 3 Core assistant | Pending | |
+| 4 Files | Pending | |
+| 5 Desktop agent | Pending | |
+| 6 Voice | Pending | |
+| 7 Memory & tasks | Pending | |
+| 8 Integrations | Pending | |
+| 9 Autonomy | Pending | |
+| 10 Hardening | Pending | |
+| 11 Operations | Pending | |
+
+## Runtime modes
+- **Demo/offline mode (default when Supabase env is absent):** runs the web app with a local JSON data store under `.data/` and a deterministic offline LLM provider so every flow can be demonstrated without cloud credentials. Clearly labelled in the UI.
+- **Supabase/cloud mode:** enabled when Supabase env vars and provider keys are configured; SQL migrations and RLS live in `packages/db`.
