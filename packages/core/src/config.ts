@@ -36,4 +36,3 @@ export function resolveConfig(env: Record<string, string | undefined> = process.
 
 export const APP_VERSION = "1.0.0";
 export const SUPPORTED_LANGUAGES = ["en", "es"] as const;
-export type Language = (typeof SUPPORTED_LANGUAGES)[number];

@@ -6,7 +6,7 @@ Tracks what is actually implemented in code per phase, with honest gaps. Spec do
 |---|---|---|
 | 0 Discovery | Baseline recorded | `docs/phase-00/*`, ADR-10..14 proposed (pending owner acceptance) |
 | 1 Foundation | Pending | |
-| 2 Identity & data | Pending | |
+| 2 Identity & data | Implemented (demo store + adapters) | Owner + trusted users, invitations (max 5), TOTP MFA, sessions, projects, audit, RLS migrations (`packages/db`), private buckets, Supabase store adapter. Lacks live Supabase validation in this sandbox. |
 | 3 Core assistant | Pending | |
 | 4 Files | Pending | |
 | 5 Desktop agent | Pending | |
