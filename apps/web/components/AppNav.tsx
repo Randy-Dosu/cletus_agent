@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
+import { BrandMark } from "@/components/BrandMark";
 
 export type NavIcon =
   | "chat"
@@ -187,7 +188,7 @@ export function AppNav({
 
       <aside className="sidebar" aria-label={lang === "es" ? "Navegación principal" : "Primary navigation"}>
         <div className="brand-row" title={workspaceName}>
-          <span className="brand-mark" aria-hidden="true">C</span>
+          <BrandMark />
           <span className="brand-name">Cletus</span>
         </div>
 

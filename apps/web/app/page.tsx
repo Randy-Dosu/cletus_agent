@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Lock, ShieldCheck, Volume2 } from "lucide-react";
 import { PrefsProvider, usePrefs } from "@/components/Prefs";
+import { BrandMark } from "@/components/BrandMark";
 
 function Landing() {
   const { t } = usePrefs();
@@ -9,7 +10,7 @@ function Landing() {
     <main className="public-hero container" style={{ maxWidth: 1120, margin: "0 auto" }}>
       <header className="row between" style={{ paddingTop: 12, marginBottom: 48 }}>
         <span className="brand-row" style={{ padding: 0 }}>
-          <span className="brand-mark" aria-hidden="true">C</span>
+          <BrandMark />
           <span className="brand-name">Cletus</span>
         </span>
         <nav className="row" style={{ gap: 8 }} aria-label="Site">

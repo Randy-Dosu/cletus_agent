@@ -1,5 +1,6 @@
 "use client";
 import { PrefsProvider, usePrefs } from "@/components/Prefs";
+import { BrandMark } from "@/components/BrandMark";
 
 function LangSwitch() {
   const { lang, setLang } = usePrefs();
@@ -39,7 +40,7 @@ export function AuthShell({ children, maxWidth = 400 }: { children: React.ReactN
 export function AuthTitle({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-title-row">
-      <span className="brand-mark" aria-hidden="true">C</span>
+      <BrandMark />
       <h1 className="auth-title">{children}</h1>
     </div>
   );
