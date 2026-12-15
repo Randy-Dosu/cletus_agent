@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  recordAudit,
   consumeApproval,
   type UserProfile,
   listMessages,
@@ -69,6 +70,17 @@ export const POST = withApi(async (_req, _ctx, params) => {
       status: result.status,
       needsApproval: result.needsApproval ?? null,
     });
+  }
+
+  // External write action (calendar event, email send, GitHub issue/comment): execute exactly what was approved.
+  if (approval.kind === "tool_call" && approval.purpose.startsWith("external.")) {
+    const { executeExternalAction } = await import("@cletus/core");
+    const out = await executeExternalAction(store, actor, approval.id, appSecret());
+    await recordAudit(store, {
+      workspaceId: actor.workspaceId, actorId: actor.id, action: "approval.executed", targetType: "approval", targetId: approval.id,
+      policyDecision: "allowed", outcome: "success", detail: { kind: "external", purpose: approval.purpose },
+    });
+    return NextResponse.json({ ok: true, kind: "external", approvalId: approval.id, type: out.type, result: out.result });
   }
 
   // Tool call without task: consume approval to bind and record, then return acknowledgement.

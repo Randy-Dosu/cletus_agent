@@ -37,6 +37,11 @@ export class Permission {
   static readonly CALENDAR_READ = "calendar.read";
   static readonly CALENDAR_WRITE = "calendar.write";
   static readonly RESEARCH = "research.run";
+  static readonly EMAIL_READ = "email.read";
+  static readonly EMAIL_WRITE = "email.write";
+  static readonly GITHUB_READ = "github.read";
+  static readonly GITHUB_WRITE = "github.write";
+  static readonly DRIVE_READ = "drive.read";
   static readonly VOICE_USE = "voice.use";
   static readonly VOICE_CLONE = "voice.clone";
   static readonly CHAT = "chat.use";
@@ -409,4 +414,20 @@ export interface NotificationPreferences extends BaseRecord {
   briefingEnabled: boolean;
   briefingCron: string; // "0 8 * * *" (UTC)
   timezone: string;
+}
+
+export interface Integration extends BaseRecord {
+  provider: string;
+  accountEmail?: string | null;
+  accountId?: string | null;
+  scopes: string[];
+  status: "connected" | "revoked" | "error";
+  /** Encrypted token bundle. Never returned by APIs, never logged. */
+  tokenCiphertext?: string | null;
+  tokenExpiresAt?: string | null;
+  connectedBy?: string | null;
+  lastUsedAt?: string | null;
+  lastError?: string | null;
+  revokedAt?: string | null;
+  settings?: Record<string, unknown>;
 }

@@ -20,6 +20,7 @@ export const ErrorCodes = {
   UNSUPPORTED_FILE: "unsupported_file",
   MALICIOUS_FILE: "malicious_file_rejected",
   SSRF_BLOCKED: "ssrf_blocked",
+  CONNECTOR_ERROR: "connector_error",
   TOOL_DENIED: "tool_denied",
   NOT_IMPLEMENTED: "not_implemented",
   INTERNAL: "internal_error",

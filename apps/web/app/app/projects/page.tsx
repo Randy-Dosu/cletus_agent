@@ -1,14 +1,193 @@
-export default function PlaceholderPage() {
+"use client";
+import { useCallback, useEffect, useState } from "react";
+
+interface ProjectRow { id: string; name: string; description?: string | null; status?: string; createdAt: string }
+interface MemberRow { userId: string; role: string; displayName?: string }
+interface TaskRow {
+  id: string; title: string; status: string; priority?: string; dueAt?: string | null;
+  assigneeId?: string | null; ownerId?: string | null; recurrence?: string | null; kind?: string | null;
+}
+interface Board { project: ProjectRow; members: MemberRow[]; tasks: TaskRow[] }
+
+const COLUMNS: Array<{ key: string; label: string }> = [
+  { key: "draft", label: "Draft" },
+  { key: "planned", label: "Planned" },
+  { key: "awaiting_approval", label: "Awaiting approval" },
+  { key: "queued", label: "Queued" },
+  { key: "running", label: "Running" },
+  { key: "paused", label: "Paused" },
+  { key: "done", label: "Done" },
+  { key: "cancelled", label: "Cancelled" },
+];
+
+export default function ProjectsPage() {
+  const [projects, setProjects] = useState<ProjectRow[] | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [members, setMembers] = useState<Array<{ userId: string; displayName: string | null }>>([]);
+
+  const loadProjects = useCallback(async () => {
+    const res = await fetch("/api/projects");
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) setProjects(data.projects || []);
+  }, []);
+
+  useEffect(() => {
+    loadProjects();
+    fetch("/api/members").then((r) => r.json()).then((d) => {
+      if (Array.isArray(d.members)) setMembers(d.members.map((m: { userId: string; displayName: string | null }) => ({ userId: m.userId, displayName: m.displayName })));
+    }).catch(() => undefined);
+  }, [loadProjects]);
+
+  async function openBoard(id: string) {
+    setError(null);
+    const res = await fetch(`/api/projects/${id}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { setError(data?.error?.message || "Could not open project"); return; }
+    setBoard(data);
+  }
+
+  async function createProject(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/projects", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, description, memberIds: memberIds.length ? memberIds : undefined }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) { setError(data?.error?.message || "Could not create project"); return; }
+    setName(""); setDescription(""); setMemberIds([]);
+    loadProjects();
+    if (data.project?.id) openBoard(data.project.id);
+  }
+
+  async function moveTask(taskId: string, status: string) {
+    await fetch(`/api/tasks/${taskId}`, {
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }),
+    });
+    if (board) openBoard(board.project.id);
+  }
+
+  const memberName = (id?: string | null) => {
+    if (!id) return "";
+    return members.find((m) => m.userId === id)?.displayName || board?.members.find((m) => m.userId === id)?.displayName || id.slice(-6);
+  };
+
   return (
     <div>
       <div className="page-head">
         <div>
           <div className="phase">Projects</div>
           <h1 className="page-title">Projects</h1>
-          <div className="page-sub">This workspace view is implemented in Phase 2/9. Follow docs/IMPLEMENTATION_STATUS.md.</div>
+          <div className="page-sub">Shared project boards. Tasks and memories inside a project are visible to project members; personal items stay private.</div>
         </div>
+        {board && <button className="btn btn-sm" onClick={() => setBoard(null)}>← All projects</button>}
       </div>
-      <div className="card"><p className="muted small mb-0">Not yet available in this build.</p></div>
+
+      {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
+
+      {!board && (
+        <>
+          <div className="card">
+            <h3>New project</h3>
+            <form onSubmit={createProject}>
+              <div className="row" style={{ alignItems: "flex-end" }}>
+                <div className="field grow"><label htmlFor="p-name">Name</label><input id="p-name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
+                <div className="field grow"><label htmlFor="p-desc">Description</label><input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+              </div>
+              {members.length > 1 && (
+                <div className="row small" style={{ gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+                  <span className="muted">Add members:</span>
+                  {members.map((m) => (
+                    <label key={m.userId} className="small" style={{ display: "flex", gap: 4, alignItems: "center", fontWeight: 400 }}>
+                      <input type="checkbox" style={{ width: "auto" }} checked={memberIds.includes(m.userId)}
+                        onChange={(e) => setMemberIds(e.target.checked ? [...memberIds, m.userId] : memberIds.filter((x) => x !== m.userId))} />
+                      {m.displayName || m.userId.slice(-6)}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <button className="btn btn-primary" disabled={busy}>Create project</button>
+            </form>
+          </div>
+          <div className="card">
+            <h3>Your projects</h3>
+            {!projects ? <p className="muted">Loading…</p> : projects.length === 0 ? <p className="muted small">No projects yet. Create one to share tasks with trusted users.</p> : (
+              <table>
+                <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
+                <tbody>
+                  {projects.map((p) => (
+                    <tr key={p.id}>
+                      <td><strong>{p.name}</strong></td>
+                      <td className="small muted">{p.description || "—"}</td>
+                      <td className="tiny nowrap">{new Date(p.createdAt).toLocaleDateString()}</td>
+                      <td className="right"><button className="btn btn-sm btn-primary" onClick={() => openBoard(p.id)}>Open board</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </>
+      )}
+
+      {board && (
+        <>
+          <div className="card">
+            <div className="row between">
+              <div>
+                <h3 className="mb-0">{board.project.name}</h3>
+                <div className="small muted">{board.project.description || "No description"}</div>
+              </div>
+              <div className="row small">
+                <span className="muted">Members:</span>
+                {board.members.length === 0 ? <span className="muted">none</span> : board.members.map((m) => <span key={m.userId} className="badge">{m.displayName || memberName(m.userId)} · {m.role}</span>)}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+            {COLUMNS.map((col) => {
+              const tasks = board.tasks.filter((t) => (t.status || "draft") === col.key);
+              return (
+                <div key={col.key} className="card" style={{ minHeight: 100 }}>
+                  <div className="row between" style={{ marginBottom: 8 }}>
+                    <strong className="small">{col.label}</strong>
+                    <span className="badge">{tasks.length}</span>
+                  </div>
+                  {tasks.length === 0 && <div className="tiny muted">—</div>}
+                  {tasks.map((t) => (
+                    <div key={t.id} style={{ border: "1px solid var(--border, #e2e8f0)", borderRadius: 8, padding: 8, marginBottom: 8, background: "#fff" }}>
+                      <div className="small"><strong>{t.title}</strong></div>
+                      <div className="tiny muted">
+                        {t.dueAt ? `Due ${new Date(t.dueAt).toLocaleDateString()} · ` : ""}
+                        {t.assigneeId ? `→ ${memberName(t.assigneeId)}` : "unassigned"}
+                        {t.recurrence && t.recurrence !== "none" ? ` · repeats ${t.recurrence}` : ""}
+                      </div>
+                      <div style={{ marginTop: 6 }}>
+                        <select
+                          className="tiny"
+                          value={t.status}
+                          onChange={(e) => moveTask(t.id, e.target.value)}
+                          aria-label={`Move ${t.title}`}
+                        >
+                          {COLUMNS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

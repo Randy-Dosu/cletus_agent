@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cancelTask, listSteps, Permission, type Task } from "@cletus/core";
+import { cancelTask, listSteps, Permission, updateScheduledTask, type Task } from "@cletus/core";
 import { getStore } from "@/lib/store";
 import { readJson, withApi } from "@/lib/http";
 import { requireAuth, requirePermission } from "@/lib/session";
@@ -29,7 +29,14 @@ export const PATCH = withApi(async (req, _ctx, params) => {
     const task = await cancelTask(store, actor, params.id);
     return NextResponse.json({ ok: true, task });
   }
-  return NextResponse.json({ error: { code: "validation_error", message: "Unsupported update" } }, { status: 400 });
+  const allowedKeys = ["status", "priority", "title", "goal", "dueAt", "assigneeId", "recurrence"] as const;
+  const patch: Record<string, unknown> = {};
+  for (const k of allowedKeys) if (k in body) patch[k] = body[k];
+  if (Object.keys(patch).length === 0) {
+    return NextResponse.json({ error: { code: "validation_error", message: "Unsupported update" } }, { status: 400 });
+  }
+  const task = await updateScheduledTask(store, actor, params.id, patch as never);
+  return NextResponse.json({ ok: true, task });
 });
 
 export const POST = withApi(async (req, _ctx, params) => {
