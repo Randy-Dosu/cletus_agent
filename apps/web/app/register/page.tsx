@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthLangSwitch, AuthShell, AuthTitle } from "@/components/AuthShell";
 import { usePrefs } from "@/components/Prefs";
+import type { RegisterOwnerInput } from "@cletus/core";
+import { buildRegistrationPayload } from "@/lib/registration";
 
 function RegisterForm() {
   return (
@@ -15,7 +17,7 @@ function RegisterForm() {
 function RegisterInner() {
   const router = useRouter();
   const { t, lang } = usePrefs();
-  const [form, setForm] = useState({ name: "", email: "", password: "", language: "en", timezone: "UTC" });
+  const [form, setForm] = useState<RegisterOwnerInput>({ displayName: "", email: "", password: "", language: "en", timezone: "UTC" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -23,18 +25,23 @@ function RegisterInner() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setError(data?.error?.message || "Could not create account");
-      return;
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(buildRegistrationPayload(form)),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error?.message || "Could not create account");
+        return;
+      }
+      router.push("/login?registered=1");
+    } catch {
+      setError("The service did not respond. Try again.");
+    } finally {
+      setBusy(false);
     }
-    router.push("/login?registered=1");
   }
 
   return (
@@ -44,13 +51,13 @@ function RegisterInner() {
         The first account owns the workspace. Invited trusted users join through an invitation link instead.
       </p>
       <form onSubmit={submit}>
-        <div className="field"><label htmlFor="name">{t("settings.displayName")}</label><input id="name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="name">{t("settings.displayName")}</label><input id="name" autoComplete="name" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required /></div>
         <div className="field"><label htmlFor="email">{t("auth.email")}</label><input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
         <div className="field"><label htmlFor="password">{t("auth.password")} ({lang === "es" ? "mín. 8 caracteres" : "min 8 characters"})</label><input id="password" type="password" autoComplete="new-password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></div>
         <div className="row" style={{ alignItems: "flex-start" }}>
           <div className="field grow">
             <label htmlFor="lang">{t("common.language")}</label>
-            <select id="lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+            <select id="lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value === "es" ? "es" : "en" })}>
               <option value="en">English</option>
               <option value="es">Español</option>
             </select>
