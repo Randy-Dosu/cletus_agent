@@ -315,3 +315,38 @@ export interface TaskPlanStep {
   riskLevel: RiskLevel;
   requiresApproval: boolean;
 }
+
+export interface Device extends BaseRecord {
+  name: string;
+  platform: string;
+  agentVersion: string;
+  status: "active" | "revoked" | "paused";
+  /** Hashed short-lived device credential; raw token only ever shown once at registration. */
+  credentialHash: string;
+  credentialExpiresAt: string | null;
+  credentialRotatedAt?: string | null;
+  lastSeenAt: string | null;
+  pausedAt?: string | null;
+  revokedAt?: string | null;
+  approvedRoots: string[];
+  allowlistedApps: string[];
+  os?: string | null;
+}
+
+export type DeviceCommandType = "file.list" | "file.read" | "file.write" | "file.create" | "app.launch" | "dev.status";
+
+export interface DeviceCommand extends BaseRecord {
+  deviceId: string;
+  type: DeviceCommandType;
+  args: Record<string, unknown>;
+  status: "pending" | "delivered" | "completed" | "failed" | "expired" | "cancelled";
+  commandId: string;
+  expiresAt: string;
+  signature: string;
+  approvalId?: string | null;
+  result?: { ok: boolean; summary: string; data?: Record<string, unknown> } | null;
+  error?: string | null;
+  requestedBy: string;
+  deliveredAt?: string | null;
+  finishedAt?: string | null;
+}

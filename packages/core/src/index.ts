@@ -24,3 +24,4 @@ export * from "./services/task-service";
 export * from "./services/job-service";
 export * from "./services/conversation-service";
 export * from "./services/file-service";
+export * from "./services/device-service";
