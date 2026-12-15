@@ -15,7 +15,7 @@ function InviteForm() {
 function InviteInner() {
   const router = useRouter();
   const params = useParams<{ token: string }>();
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const [form, setForm] = useState({ displayName: "", password: "", language: "en", timezone: "UTC" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ function InviteInner() {
       </p>
       <form onSubmit={submit}>
         <div className="field"><label htmlFor="name">{t("settings.displayName")}</label><input id="name" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="password">{t("auth.password")} (min 12 characters)</label><input id="password" type="password" autoComplete="new-password" minLength={12} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="password">{t("auth.password")} ({lang === "es" ? "mín. 8 caracteres" : "min 8 characters"})</label><input id="password" type="password" autoComplete="new-password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></div>
         <div className="row" style={{ alignItems: "flex-start" }}>
           <div className="field grow">
             <label htmlFor="lang">{t("common.language")}</label>

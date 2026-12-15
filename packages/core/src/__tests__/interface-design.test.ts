@@ -18,6 +18,8 @@ import {
   updateNotificationPreferences,
   updateScheduledTask,
   createApproval,
+  checkPasswordPolicy,
+  MIN_PASSWORD_LENGTH,
   type AuditEvent,
   type UserProfile,
 } from "../test-helpers";
@@ -86,6 +88,18 @@ describe("Interface design support — account deletion, alert prefs, task compl
     const defaults = defaultAlertPrefs();
     expect(defaults.events.budget_threshold.sound).toBe(false);
     expect(defaults.events.approval_needed.vibration).toBe(true);
+  });
+
+  it("accepts 8-character passwords and rejects shorter ones", async () => {
+    expect(MIN_PASSWORD_LENGTH).toBe(8);
+    expect(checkPasswordPolicy("Abcdef12").ok).toBe(true);
+    const short = checkPasswordPolicy("Abcdef1");
+    expect(short.ok).toBe(false);
+    expect(short.problems.join(" ")).toContain("at least 8 characters");
+    const store = new MemoryStore();
+    await expect(registerOwner(store, { email: "short@g.co", password: "Abcdef1", displayName: "Short" }, { defaultBudgetUsd: 10 })).rejects.toMatchObject({ code: ErrorCodes.VALIDATION });
+    const ok = await registerOwner(store, { email: "ok@g.co", password: "Abcdef12", displayName: "Ok" }, { defaultBudgetUsd: 10 });
+    expect(ok.user.email).toBe("ok@g.co");
   });
 
   it("stamps completedAt when a task is completed and clears it when reopened", async () => {

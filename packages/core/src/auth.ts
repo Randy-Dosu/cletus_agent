@@ -27,9 +27,11 @@ export interface PasswordPolicyResult {
   problems: string[];
 }
 
+export const MIN_PASSWORD_LENGTH = 8;
+
 export function checkPasswordPolicy(password: string): PasswordPolicyResult {
   const problems: string[] = [];
-  if (password.length < 12) problems.push("Password must be at least 12 characters.");
+  if (password.length < MIN_PASSWORD_LENGTH) problems.push(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) problems.push("Use upper and lower case letters.");
   if (!/\d/.test(password)) problems.push("Include at least one digit.");
   if (/^(?:password|123456|qwerty)/i.test(password)) problems.push("Password is too common.");
