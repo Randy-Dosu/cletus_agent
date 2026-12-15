@@ -13,6 +13,7 @@ export const GET = withApi(async () => {
   const workspace = await store.get<Workspace>("workspaces", ctx.actor.workspaceId);
   return NextResponse.json({
     authenticated: true,
+    serverTime: new Date().toISOString(),
     user: {
       id: ctx.user.id,
       email: ctx.user.email,

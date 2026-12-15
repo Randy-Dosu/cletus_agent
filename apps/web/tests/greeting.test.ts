@@ -12,6 +12,14 @@ describe("personalized chat welcome", () => {
     expect(chatWelcome(at(4), "Randy", "en")).toContain("Good night, Randy");
   });
 
+  it("uses the account timezone rather than the browser's hour", () => {
+    const sameInstant = new Date("2026-12-15T13:30:00.000Z");
+    expect(chatWelcome(sameInstant, "Randy", "en", "Africa/Accra")).toContain("Good afternoon, Randy");
+    expect(chatWelcome(sameInstant, "Randy", "en", "America/Los_Angeles")).toContain("Good morning, Randy");
+    expect(chatWelcome(sameInstant, "Randy", "en", "Asia/Tokyo")).toContain("Good night, Randy");
+    expect(chatWelcome(at(9), "Randy", "en", "Invalid/Zone")).toContain("Good morning, Randy");
+  });
+
   it("respects Spanish and uses a natural greeting without a name", () => {
     expect(chatWelcome(at(9), "  María  ", "es")).toBe("Buenos días, María. ¿En qué te puedo ayudar?");
     expect(chatWelcome(at(23), null, "en")).toBe("Good night, night owl. What are you up to?");

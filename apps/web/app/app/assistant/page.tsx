@@ -98,8 +98,10 @@ export default function ChatPage() {
   const [online, setOnline] = useState(true);
   const [micAnnounce, setMicAnnounce] = useState("");
   const [displayName, setDisplayName] = useState<string | null>(null);
+  const [accountTimezone, setAccountTimezone] = useState<string | null>(null);
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [profileLoaded, setProfileLoaded] = useState(false);
-  const [localNow, setLocalNow] = useState<Date | null>(null);
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -176,9 +178,11 @@ export default function ChatPage() {
     fetch("/api/me", { cache: "no-store", signal: controller.signal })
       .then((res) => res.ok ? res.json() : null)
       .then((data) => {
-        if (!controller.signal.aborted && data?.authenticated && typeof data.user?.displayName === "string") {
-          setDisplayName(data.user.displayName);
-        }
+        if (controller.signal.aborted || !data?.authenticated) return;
+        if (typeof data.user?.displayName === "string") setDisplayName(data.user.displayName);
+        if (typeof data.user?.timezone === "string") setAccountTimezone(data.user.timezone);
+        const serverTime = Date.parse(data.serverTime);
+        if (Number.isFinite(serverTime)) setClockOffsetMs(serverTime - Date.now());
       })
       .catch(() => undefined) // A failed profile lookup still gets a guest greeting.
       .finally(() => { if (!controller.signal.aborted) setProfileLoaded(true); });
@@ -186,12 +190,14 @@ export default function ChatPage() {
   }, []);
 
   useEffect(() => {
-    const refresh = () => setLocalNow(new Date());
-    refresh(); // Compute on the client; server time may be in another timezone.
+    // Use the server's current instant so a mis-set device clock cannot make every
+    // visit look like morning. The account timezone supplies the local hour.
+    const refresh = () => setCurrentTime(new Date(Date.now() + clockOffsetMs));
+    refresh();
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
-  }, []);
+  }, [clockOffsetMs]);
 
   useEffect(() => {
     loadConversations();
@@ -519,7 +525,7 @@ export default function ChatPage() {
       <div className="chat-scroll" ref={scrollRef} aria-live="polite">
         {showEmpty && (
           <div className="col" style={{ gap: 4 }}>
-            <p className="chat-welcome">{profileLoaded && localNow ? chatWelcome(localNow, displayName, lang) : t("chat.emptyTitle")}</p>
+            <p className="chat-welcome">{profileLoaded && currentTime ? chatWelcome(currentTime, displayName, lang, accountTimezone) : t("chat.emptyTitle")}</p>
             <p className="muted" style={{ marginBottom: 0 }}>{t("chat.emptySub")}</p>
             <div className="example-prompts">
               {(lang === "es" ? EXAMPLES_ES : EXAMPLES_EN).map((p) => (
