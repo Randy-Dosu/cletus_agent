@@ -8,7 +8,6 @@ import {
   revokeIntegration,
   sanitizeIntegration,
   saveIntegration,
-  encryptTokenBundle,
 } from "@cletus/core";
 import { getStore } from "@/lib/store";
 import { readJson, withApi } from "@/lib/http";
@@ -70,5 +69,3 @@ export const DELETE = withApi(async (req) => {
   const updated = await revokeIntegration(getStore(), actor, body.id);
   return NextResponse.json({ ok: true, integration: sanitizeIntegration(updated) });
 });
-
-export { encryptTokenBundle };

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Permission, verifyOAuthState, exchangeGoogleCode, saveIntegration, getActorForUser, type UserProfile } from "@cletus/core";
+import { verifyOAuthState, exchangeGoogleCode, saveIntegration, getActorForUser, type UserProfile } from "@cletus/core";
 import { getStore } from "@/lib/store";
 import { appSecret } from "@/lib/env";
 import { withApi } from "@/lib/http";
@@ -43,5 +43,3 @@ export const GET = withApi(async (req) => {
     return redirect(`error=${encodeURIComponent(msg.slice(0, 120))}`);
   }
 });
-
-export { Permission };
