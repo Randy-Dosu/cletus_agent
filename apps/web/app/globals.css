@@ -1119,8 +1119,10 @@ tr:last-child td { border-bottom: 0; }
 .news-topic { border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); background: var(--panel); }
 .news-topic.selected { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
 .news-topic:disabled { opacity: .5; cursor: not-allowed; }
-.news-list { margin-top: 10px; display: grid; gap: 0; }
-.news-item { padding: 12px 0; border-top: 1px solid var(--line); }
+.news-list { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.news-item { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.news-list > .btn-link { justify-self: start; }
+@media (max-width: 600px) { .news-list { grid-template-columns: 1fr; } }
 .news-link { font-weight: 600; line-height: 1.35; display: inline-block; margin-bottom: 5px; }
 .news-panel .btn-link { cursor: pointer; }
 @media (max-width: 600px) { .news-panel { padding: 12px; } .news-head .btn { white-space: nowrap; } }
