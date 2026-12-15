@@ -86,7 +86,7 @@ export async function updateScheduledTask(
   store: Store,
   actor: GatewayActor,
   taskId: string,
-  patch: { title?: string; dueAt?: string | null; priority?: "low" | "normal" | "high"; recurrence?: string | null; status?: Task["status"]; assigneeId?: string },
+  patch: { title?: string; dueAt?: string | null; priority?: "low" | "normal" | "high"; recurrence?: string | null; status?: Task["status"]; assigneeId?: string; completedAt?: string | null },
 ): Promise<Task> {
   const task = await store.get<Task>("tasks", taskId);
   if (!task || task.deletedAt || task.workspaceId !== actor.workspaceId) throw new CletusError(ErrorCodes.NOT_FOUND, "Task not found", 404);
@@ -96,15 +96,18 @@ export async function updateScheduledTask(
   if (!can(actor, Permission.TASKS_WRITE)) throw new CletusError(ErrorCodes.FORBIDDEN, "Not permitted to edit tasks", 403);
   if (patch.dueAt && Number.isNaN(Date.parse(patch.dueAt))) throw new CletusError(ErrorCodes.VALIDATION, "dueAt must be an ISO date");
   const clean: Record<string, unknown> = {};
-  for (const k of ["title", "dueAt", "priority", "recurrence", "status", "assigneeId"] as const) {
+  for (const k of ["title", "dueAt", "priority", "recurrence", "status", "assigneeId", "completedAt"] as const) {
     if (patch[k] !== undefined) clean[k] = patch[k];
   }
   if (patch.title) clean.title = patch.title.trim().slice(0, 200);
+  // Completing a task stamps completedAt; reopening clears it so lists can group Today / This week correctly.
+  if (patch.status === "completed") clean.completedAt = nowIso();
+  else if (patch.status !== undefined && patch.status !== task.status) clean.completedAt = null;
   const updated = await store.update<Task>("tasks", taskId, clean as Partial<Task>);
   await recordAudit(store, {
     workspaceId: actor.workspaceId,
     actorId: actor.id,
-    action: "task.updated",
+    action: patch.status === "completed" ? "task.completed" : patch.status && patch.status !== task.status ? "task.reopened" : "task.updated",
     targetType: "task",
     targetId: taskId,
     outcome: "success",
@@ -188,10 +191,27 @@ export async function getNotificationPreferences(store: Store, actor: GatewayAct
   return prefs;
 }
 
+/** Default alert rules from the design spec (p.28). Keys match the five alerting events. */
+export const ALERT_EVENT_DEFAULTS: Record<string, { label: string; priority: "urgent" | "high" | "normal" | "none"; sound: boolean; vibration: boolean; banner: boolean }> = {
+  approval_needed: { label: "Approval needed", priority: "urgent", sound: true, vibration: true, banner: true },
+  reminder_due: { label: "Reminder due", priority: "urgent", sound: true, vibration: true, banner: true },
+  task_attention: { label: "Task needs attention", priority: "high", sound: true, vibration: true, banner: true },
+  task_finished: { label: "Task finished", priority: "normal", sound: true, vibration: false, banner: true },
+  budget_threshold: { label: "AI budget at 70% and 100%", priority: "normal", sound: false, vibration: false, banner: true },
+};
+
+export function defaultAlertPrefs(): NonNullable<NotificationPreferences["alerts"]> {
+  const events: Record<string, { sound: boolean; vibration: boolean; banner: boolean }> = {};
+  for (const [key, def] of Object.entries(ALERT_EVENT_DEFAULTS)) {
+    events[key] = { sound: def.sound, vibration: def.vibration, banner: def.banner };
+  }
+  return { soundEnabled: true, vibrationEnabled: true, volume: 0.6, urgentBreaksQuietHours: false, events };
+}
+
 export async function updateNotificationPreferences(
   store: Store,
   actor: GatewayActor,
-  patch: Partial<Pick<NotificationPreferences, "emailEnabled" | "quietHoursStart" | "quietHoursEnd" | "briefingEnabled" | "briefingCron">>,
+  patch: Partial<Pick<NotificationPreferences, "emailEnabled" | "quietHoursStart" | "quietHoursEnd" | "briefingEnabled" | "briefingCron" | "alerts">>,
 ): Promise<NotificationPreferences> {
   const prefs = await getNotificationPreferences(store, actor, "UTC");
   const clean: Partial<NotificationPreferences> = {};
@@ -205,6 +225,29 @@ export async function updateNotificationPreferences(
   if (patch.quietHoursEnd !== undefined) {
     if (patch.quietHoursEnd !== null && !isValidClock(patch.quietHoursEnd)) throw new CletusError(ErrorCodes.VALIDATION, "quietHoursEnd must be HH:MM");
     clean.quietHoursEnd = patch.quietHoursEnd;
+  }
+  if (patch.alerts !== undefined) {
+    // Merge over defaults so a partial update never drops fields; unknown event keys are ignored.
+    const base = { ...defaultAlertPrefs(), ...(prefs.alerts || {}) };
+    const incoming = patch.alerts || {};
+    const events: Record<string, { sound: boolean; vibration: boolean; banner: boolean }> = { ...base.events };
+    for (const key of Object.keys(ALERT_EVENT_DEFAULTS)) {
+      if (incoming.events && incoming.events[key]) {
+        events[key] = {
+          sound: Boolean(incoming.events[key].sound),
+          vibration: Boolean(incoming.events[key].vibration),
+          banner: Boolean(incoming.events[key].banner),
+        };
+      }
+    }
+    const volume = typeof incoming.volume === "number" ? Math.min(1, Math.max(0, incoming.volume)) : base.volume;
+    clean.alerts = {
+      soundEnabled: incoming.soundEnabled !== undefined ? Boolean(incoming.soundEnabled) : base.soundEnabled,
+      vibrationEnabled: incoming.vibrationEnabled !== undefined ? Boolean(incoming.vibrationEnabled) : base.vibrationEnabled,
+      volume,
+      urgentBreaksQuietHours: incoming.urgentBreaksQuietHours !== undefined ? Boolean(incoming.urgentBreaksQuietHours) : base.urgentBreaksQuietHours,
+      events,
+    };
   }
   return store.update<NotificationPreferences>("notifications", prefs.id, clean);
 }
@@ -263,6 +306,17 @@ export async function processReminders(store: Store, opts: { now?: Date } = {}):
     await store.insert("notifications", notification as never);
     if (delayMs > 0) result.deferred++;
     else result.delivered++;
+    await recordAudit(store, {
+      workspaceId: task.workspaceId,
+      actorId: null,
+      actorType: "system",
+      action: delayMs > 0 ? "reminder.deferred_quiet_hours" : "reminder.delivered",
+      targetType: "task",
+      targetId: task.id,
+      policyDecision: "allowed",
+      outcome: "success",
+      detail: { channel: notification.channel, recurring: Boolean(task.recurrence) },
+    });
 
     // Recurring: create next occurrence once
     if (task.recurrence && ["daily", "weekly", "monthly"].includes(task.recurrence)) {

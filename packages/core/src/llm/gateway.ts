@@ -155,7 +155,10 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
     llmPrimaryProvider: env.LLM_PRIMARY_PROVIDER?.trim().toLowerCase() || null,
     providers,
   });
-  let providerId = (input.provider || env.LLM_PRIMARY_PROVIDER || allowedProviders[0] || "offline").toLowerCase();
+  // Owner-chosen workspace default (Settings → Privacy → Allowed AI provider) wins when allowlisted;
+  // otherwise the env primary provider, then the first allowlisted provider.
+  const workspaceDefault = settings.defaultProvider && allowedProviders.includes(settings.defaultProvider.toLowerCase()) ? settings.defaultProvider.toLowerCase() : null;
+  let providerId = (input.provider || workspaceDefault || env.LLM_PRIMARY_PROVIDER || allowedProviders[0] || "offline").toLowerCase();
   if (!allowedProviders.includes(providerId)) {
     const isExternal = providerId !== "offline";
     if (isExternal && input.allowOfflineFallback && providers.has("offline")) {
@@ -167,7 +170,8 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
   const provider = providers.get(providerId);
   if (!provider) throw new CletusError(ErrorCodes.NOT_IMPLEMENTED, `Provider "${providerId}" is not configured`, 400);
   const providerIsOffline = Boolean(provider.offline);
-  const model = input.model || provider.models[0];
+  const workspaceModel = settings.defaultModel && provider.models.includes(settings.defaultModel) ? settings.defaultModel : null;
+  const model = input.model || workspaceModel || provider.models[0];
 
   // 4. Secret detection over the full outbound content — hard block.
   const joined = input.messages.map((m) => m.content).join("\n");

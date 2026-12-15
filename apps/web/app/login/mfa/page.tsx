@@ -1,9 +1,20 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AuthLangSwitch, AuthShell, AuthTitle } from "@/components/AuthShell";
+import { usePrefs } from "@/components/Prefs";
 
-export default function MfaLoginPage() {
+function MfaForm() {
+  return (
+    <AuthShell>
+      <MfaInner />
+    </AuthShell>
+  );
+}
+
+function MfaInner() {
   const router = useRouter();
+  const { t } = usePrefs();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,24 +34,40 @@ export default function MfaLoginPage() {
       setError(data?.error?.message || "Verification failed");
       return;
     }
-    router.push("/app");
+    router.push("/app/assistant");
     router.refresh();
   }
 
   return (
-    <main className="container narrow" style={{ paddingTop: 48 }}>
-      <div className="card">
-        <h1 style={{ fontSize: "1.5rem" }}>Two-factor verification</h1>
-        <p className="muted small">Enter the 6-digit code from your authenticator app, or a recovery code.</p>
-        <form onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="code">Authentication code</label>
-            <input id="code" inputMode="text" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />
-          </div>
-          {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
-          <button className="btn btn-primary" disabled={busy}>{busy ? "Verifying…" : "Verify"}</button>
-        </form>
+    <>
+      <AuthTitle>{t("auth.mfaTitle")}</AuthTitle>
+      <p className="auth-sub">{t("auth.mfaSub")}</p>
+      <form onSubmit={submit}>
+        <div className="field">
+          <label htmlFor="code">{t("auth.mfaCode")}</label>
+          <input
+            id="code"
+            inputMode="text"
+            autoComplete="one-time-code"
+            autoFocus
+            placeholder="123456"
+            style={{ fontSize: 18, letterSpacing: "0.12em" }}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            required
+          />
+        </div>
+        {error && <div className="banner banner-danger" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? t("auth.verifying") : t("auth.verify")}</button>
+      </form>
+      <div className="auth-meta-row">
+        <a href="/login" className="btn-link">{t("common.back")}</a>
+        <AuthLangSwitch />
       </div>
-    </main>
+    </>
   );
+}
+
+export default function MfaLoginPage() {
+  return <MfaForm />;
 }

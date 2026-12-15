@@ -218,6 +218,17 @@ export async function expireStaleApprovals(store: Store, workspaceId?: string): 
   for (const a of approvals) {
     if (!a.deletedAt && isExpired(a.expiresAt)) {
       await store.update<Approval>("approvals", a.id, { status: "expired" });
+      await recordAudit(store, {
+        workspaceId: a.workspaceId,
+        actorId: null,
+        actorType: "system",
+        action: "approval.expired",
+        targetType: "approval",
+        targetId: a.id,
+        policyDecision: "recorded",
+        outcome: "pending",
+        detail: { kind: a.kind, provider: a.provider },
+      });
       count++;
     }
   }

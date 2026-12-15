@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  defaultAlertPrefs,
   generateBriefing,
   getNotificationPreferences,
   listNotifications,
@@ -20,12 +21,20 @@ export const GET = withApi(async (req) => {
   const status = url.searchParams.get("status") || undefined;
   const notifications = await listNotifications(store, actor, { status });
   const prefs = await getNotificationPreferences(store, actor, user.timezone || "UTC");
-  return NextResponse.json({ notifications, prefs });
+  return NextResponse.json({ notifications, prefs: { ...prefs, alerts: prefs.alerts ?? defaultAlertPrefs() } });
 });
 
 export const POST = withApi(async (req) => {
   const { actor } = await requirePermission(Permission.TASKS_READ);
-  const body = await readJson<{ action?: string; id?: string; emailEnabled?: boolean; quietHoursStart?: string | null; quietHoursEnd?: string | null; briefingEnabled?: boolean }>(req);
+  const body = await readJson<{
+    action?: string;
+    id?: string;
+    emailEnabled?: boolean;
+    quietHoursStart?: string | null;
+    quietHoursEnd?: string | null;
+    briefingEnabled?: boolean;
+    alerts?: import("@cletus/core").NotificationPreferences["alerts"];
+  }>(req);
   const store = getStore();
   if (body.action === "read" && body.id) {
     const n = await markNotificationRead(store, actor, body.id);
@@ -41,6 +50,7 @@ export const POST = withApi(async (req) => {
       quietHoursStart: body.quietHoursStart,
       quietHoursEnd: body.quietHoursEnd,
       briefingEnabled: body.briefingEnabled,
+      alerts: body.alerts,
     });
     return NextResponse.json({ ok: true, prefs });
   }

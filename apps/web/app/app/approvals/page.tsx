@@ -1,5 +1,9 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { Check, Clock, Hourglass, X } from "lucide-react";
+import { usePrefs } from "@/components/Prefs";
+import { approvalRetention, approvalTitle, approvalWhat, minutesUntil } from "@/lib/format";
 
 interface ApprovalRow {
   id: string;
@@ -12,30 +16,71 @@ interface ApprovalRow {
   actionHash: string;
   createdAt: string;
   expiresAt: string;
-  dataSummary: { classification: string; categories: string[]; sourceItems: string[]; preview: string; minimizedPreview: string; uncertainty?: string | null };
+  dataSummary: { classification: string; categories: string[]; sourceItems: string[]; preview: string; minimizedPreview: string; redactions?: number; uncertainty?: string | null };
   taskId?: string | null;
   conversationId?: string | null;
 }
 
+function expiryText(a: ApprovalRow, lang: "en" | "es"): string {
+  const min = minutesUntil(a.expiresAt);
+  if (min <= 0) return lang === "es" ? "Caducada" : "Expired";
+  if (min === 1) return lang === "es" ? "Caduca en 1 minuto" : "Expires in 1 minute";
+  return lang === "es" ? `Caduca en ${min} minutos` : `Expires in ${min} minutes`;
+}
+
 export default function ApprovalsPage() {
+  const { t, lang, announce } = usePrefs();
   const [approvals, setApprovals] = useState<ApprovalRow[] | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const [showExact, setShowExact] = useState(true);
+  const [now, setNow] = useState(() => Date.now());
+  const detailRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/approvals");
     const data = await res.json().catch(() => ({}));
-    if (res.ok) setApprovals(data.approvals);
-    else setError(data?.error?.message || "Could not load approvals");
+    if (res.ok) {
+      setApprovals(data.approvals || []);
+    } else {
+      setError(data?.error?.message || "Could not load approvals");
+    }
   }, []);
 
   useEffect(() => {
     load();
+    const poll = setInterval(load, 15_000);
+    const tick = setInterval(() => setNow(Date.now()), 15_000);
+    return () => {
+      clearInterval(poll);
+      clearInterval(tick);
+    };
   }, [load]);
 
+  const pending = useMemo(
+    () =>
+      (approvals || [])
+        .filter((a) => a.status === "pending")
+        .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt)),
+    [approvals],
+  );
+  const history = useMemo(() => (approvals || []).filter((a) => a.status !== "pending").slice(0, 20), [approvals]);
+
+  // Keep a sensible selection: the first pending item (sorted by expiry) unless the user picked another.
+  useEffect(() => {
+    if (pending.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (!selectedId || !pending.some((p) => p.id === selectedId)) setSelectedId(pending[0].id);
+  }, [pending, selectedId]);
+
+  const selected = pending.find((p) => p.id === selectedId) || null;
+
   async function decide(a: ApprovalRow, action: "approve" | "reject") {
-    setBusyId(a.id);
+    setBusy(true);
     setError(null);
     setResult(null);
     const res = await fetch(`/api/approvals/${a.id}`, {
@@ -45,101 +90,173 @@ export default function ApprovalsPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(data?.error?.message || "Decision failed");
-      setBusyId(null);
+      const code = data?.error?.code;
+      setError(
+        res.status === 410 || code === "approval_expired"
+          ? lang === "es" ? "Esta solicitud caducó. No se envió nada." : "This request expired. Nothing was sent."
+          : data?.error?.message || "Decision failed",
+      );
+      setBusy(false);
       load();
       return;
     }
     if (action === "approve") {
-      // Execute immediately for task-bound or conversation-bound approvals (exact request already bound by hash).
       const exec = await fetch(`/api/approvals/${a.id}/execute`, { method: "POST" });
       const execData = await exec.json().catch(() => ({}));
-      setResult(exec.ok ? `Executed (${execData.kind}${execData.status ? `: ${execData.status}` : ""}).` : execData?.error?.message || "Execution failed");
-      if (exec.ok && execData.kind === "task" && execData.needsApproval) {
-        setResult(`Approved one step; next step requires another approval (${execData.needsApproval.approvalId}).`);
+      if (exec.ok) {
+        setResult(lang === "es" ? "Enviado. La respuesta está en Chat." : t("approvals.sent"));
+        announce(t("approvals.sent"));
+      } else {
+        setError(execData?.error?.message || "Execution failed");
       }
     } else {
-      setResult("Rejected. Nothing was sent or executed.");
+      setResult(t("approvals.notSent"));
+      announce(t("approvals.notSent"));
     }
-    setBusyId(null);
+    setBusy(false);
     load();
   }
 
-  const pending = (approvals || []).filter((a) => a.status === "pending");
-  const history = (approvals || []).filter((a) => a.status !== "pending");
-
   return (
-    <div>
+    <div className="page">
       <div className="page-head">
-        <div>
-          <div className="phase">Approvals</div>
-          <h1 className="page-title">Approval inbox</h1>
-          <div className="page-sub">Each approval is bound to an exact action hash, actor and expiry. Any change requires fresh approval.</div>
+        <h1 className="page-title">{t("approvals.title")}</h1>
+        <div className="page-head-meta">
+          <span>{t("approvals.sortedByExpiry")}</span>
+          <button type="button" className="btn btn-sm" onClick={load}>{t("common.refresh")}</button>
         </div>
-        <button className="btn btn-sm" onClick={load}>Refresh</button>
       </div>
 
-      {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
-      {result && <div className="banner banner-ok" style={{ marginBottom: 12 }}>{result}</div>}
+      {error && <div className="banner banner-danger" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
+      {result && <div className="banner banner-ok" role="status" style={{ marginBottom: 12 }}>{result}</div>}
 
-      <div className="card">
-        <h3>Pending ({pending.length})</h3>
-        {!approvals ? (
-          <p className="muted">Loading…</p>
-        ) : pending.length === 0 ? (
-          <p className="muted small">No pending approvals.</p>
-        ) : (
-          pending.map((a) => (
-            <div key={a.id} className="card" style={{ boxShadow: "none", marginBottom: 12 }}>
-              <div className="row between">
-                <div>
-                  <strong>{a.purpose}</strong>{" "}
-                  <span className="badge badge-brand">{a.kind}</span>{" "}
-                  <span className="badge badge-warn">{a.dataSummary.classification}</span>{" "}
-                  <span className="badge">{a.riskLevel}</span>
-                </div>
-                <span className="tiny muted">expires {new Date(a.expiresAt).toLocaleTimeString()}</span>
-              </div>
-              <table style={{ marginTop: 8 }}>
-                <tbody>
-                  <tr><th style={{ width: 160 }}>Provider / model</th><td>{a.provider || "—"} / {a.model || "—"}</td></tr>
-                  <tr><th>Data categories</th><td>{a.dataSummary.categories.join(", ") || "unknown"}</td></tr>
-                  <tr><th>Source items</th><td>{a.dataSummary.sourceItems.join(", ")}</td></tr>
-                  <tr><th>Preview (minimised)</th><td><code className="tiny" style={{ whiteSpace: "pre-wrap" }}>{a.dataSummary.minimizedPreview.slice(0, 600)}</code></td></tr>
-                  <tr><th>Uncertainty</th><td className="tiny">{a.dataSummary.uncertainty || "—"}</td></tr>
-                  <tr><th>Action hash</th><td className="mono tiny">{a.actionHash.slice(0, 24)}…</td></tr>
-                </tbody>
-              </table>
-              <div className="row mt-1">
-                <button className="btn btn-ok btn-sm" disabled={busyId === a.id} onClick={() => decide(a, "approve")}>Approve exact request</button>
-                <button className="btn btn-danger btn-sm" disabled={busyId === a.id} onClick={() => decide(a, "reject")}>Reject</button>
-              </div>
+      {!approvals ? (
+        <p className="muted">{t("common.loading")}</p>
+      ) : pending.length === 0 ? (
+        <div className="card">
+          <p style={{ fontWeight: 700, marginBottom: 4 }}>{t("approvals.noneWaiting")}</p>
+          <p className="muted small" style={{ marginBottom: 0 }}>
+            {lang === "es"
+              ? "Cuando algo privado necesite salir, aparecerá aquí con el texto exacto que se enviaría."
+              : "When something private needs to leave, it will appear here with the exact text that would be sent."}
+          </p>
+        </div>
+      ) : (
+        <div className="approvals-grid">
+          <div>
+            <div className="approval-list" role="listbox" aria-label={t("approvals.title")}>
+              {pending.map((a) => {
+                const isSel = a.id === selectedId;
+                const expired = Date.parse(a.expiresAt) <= now;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSel}
+                    className={`approval-item${isSel ? " selected" : ""}`}
+                    onClick={() => { setSelectedId(a.id); setResult(null); setError(null); detailRef.current?.focus(); }}
+                  >
+                    <div className="approval-item-title">{approvalTitle(a, lang)}</div>
+                    <div className="approval-item-sub">
+                      {expired ? t("approvals.expired") : expiryText(a, lang)}
+                      {pending.length > 1 ? ` · ${pending.length} ${lang === "es" ? "en espera" : "waiting"}` : ""}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          ))
-        )}
-      </div>
+            {pending.length === 1 && <p className="tiny muted" style={{ marginTop: 10 }}>{t("approvals.noOthers")}</p>}
+          </div>
 
-      <div className="card">
-        <h3>History</h3>
-        {history.length === 0 ? (
-          <p className="muted small">No past approvals.</p>
-        ) : (
-          <table>
-            <thead><tr><th>Created</th><th>Purpose</th><th>Kind</th><th>Status</th><th>Provider</th></tr></thead>
-            <tbody>
-              {history.map((a) => (
-                <tr key={a.id}>
-                  <td className="tiny nowrap">{new Date(a.createdAt).toLocaleString()}</td>
-                  <td className="tiny">{a.purpose}</td>
-                  <td><span className="badge">{a.kind}</span></td>
-                  <td><span className={`badge ${a.status === "approved" ? "badge-ok" : a.status === "consumed" ? "badge-brand" : a.status === "rejected" ? "badge-danger" : "badge-warn"}`}>{a.status}</span></td>
-                  <td className="tiny">{a.provider}/{a.model}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+          <div tabIndex={-1} ref={detailRef} style={{ outline: "none" }}>
+            {selected ? (
+              <section className="approval-detail-panel" aria-label={t("approvals.exactTitle")}>
+                <h2>{selected.purpose.startsWith("external.") ? (lang === "es" ? "Exactamente lo que se hará" : "Exactly what will happen") : t("approvals.exactTitle")}</h2>
+                <div className="approval-quote" aria-label={t("approvals.exactTitle")}>
+                  {selected.dataSummary.minimizedPreview || "—"}
+                </div>
+                {showExact ? null : <p className="tiny muted">{(selected.dataSummary.minimizedPreview || "").slice(0, 80)}…</p>}
+                <dl className="approval-rows">
+                  <dt>{t("approvals.why")}</dt>
+                  <dd>{approvalTitle(selected, lang)}</dd>
+                  <dt>{t("approvals.to")}</dt>
+                  <dd>
+                    {selected.purpose.startsWith("external.")
+                      ? selected.provider === "gmail" ? "Gmail" : selected.provider === "calendar" ? "Google Calendar" : selected.provider === "github" ? "GitHub" : selected.provider
+                      : `${selected.provider === "offline" ? (lang === "es" ? "Modelo de demostración sin conexión" : "Offline demo model") : (selected.provider || "provider").replace(/^./, (c) => c.toUpperCase())}${selected.model ? ` · ${selected.model}` : ""}`}
+                  </dd>
+                  <dt>{t("approvals.data")}</dt>
+                  <dd>{approvalWhat(selected, lang)}</dd>
+                  <dt>{t("approvals.retention")}</dt>
+                  <dd>{approvalRetention(selected.provider, selected.purpose, lang)}</dd>
+                </dl>
+                {selected.dataSummary.uncertainty && (
+                  <p className="tiny muted" style={{ marginTop: 6 }}>{selected.dataSummary.uncertainty}</p>
+                )}
+                <div className="approval-actions">
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide(selected, "approve")}>
+                    {busy ? t("common.working") : t("chat.sendOnce")}
+                  </button>
+                  <button type="button" className="btn" disabled={busy} onClick={() => decide(selected, "reject")}>
+                    {t("chat.doNotSend")}
+                  </button>
+                  <button type="button" className="btn-link" onClick={() => setShowExact((s) => !s)} aria-expanded={showExact}>
+                    {t("chat.seeExactText")}
+                  </button>
+                </div>
+                {selected.conversationId && (
+                  <p className="tiny" style={{ marginTop: 10, marginBottom: 0 }}>
+                    <Link href="/app/assistant">{lang === "es" ? "Abrir la conversación" : "Open the conversation"}</Link>
+                  </p>
+                )}
+                {selected.taskId && (
+                  <p className="tiny" style={{ marginTop: 6, marginBottom: 0 }}>
+                    <Link href="/app/tasks">{lang === "es" ? "Abrir la tarea" : "Open the task"}</Link>
+                  </p>
+                )}
+              </section>
+            ) : (
+              <p className="muted small">{t("approvals.selectOne")}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {approvals && approvals.length > 0 && (
+        <section style={{ marginTop: 28 }}>
+          <h2 className="section-title">{t("approvals.history")}</h2>
+          <div className="card card-tight">
+            {history.length === 0 ? (
+              <p className="muted small" style={{ margin: 0 }}>{lang === "es" ? "Aún no hay decisiones anteriores." : "No earlier decisions yet."}</p>
+            ) : (
+              <div>
+                {history.map((a) => {
+                  const approved = a.status === "approved" || a.status === "consumed";
+                  const expired = a.status === "expired" || a.status === "invalidated";
+                  return (
+                    <div key={a.id} className="activity-row">
+                      <span className="activity-time">{new Date(a.createdAt).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "short" })}</span>
+                      <span className="activity-title">{approvalTitle(a, lang)}</span>
+                      <span className={`activity-outcome status ${approved ? "status-ok" : expired ? "status-warn" : "status-danger"}`}>
+                        {approved ? <Check aria-hidden="true" /> : expired ? <Hourglass aria-hidden="true" /> : <X aria-hidden="true" />}
+                        {approved ? t("approvals.decidedApproved") : expired ? t("approvals.decidedExpired") : t("approvals.decidedRejected")}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <p className="tiny muted" style={{ marginTop: 12 }}>
+        <Clock width={13} height={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />
+        {lang === "es"
+          ? "Cada decisión se aplica a esta solicitud exacta. Si algo cambia, se vuelve a preguntar."
+          : "Each decision applies to this exact request only. If anything changes, Cletus asks again."}
+      </p>
     </div>
   );
 }

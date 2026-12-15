@@ -37,6 +37,8 @@ export async function updateWorkspaceSettings(
   if (patch.language === "en" || patch.language === "es") next.language = patch.language;
   if (typeof patch.monthlyBudgetUsd === "number" && patch.monthlyBudgetUsd >= 0) next.monthlyBudgetUsd = patch.monthlyBudgetUsd;
   if (patch.retentionDays && typeof patch.retentionDays === "object") next.retentionDays = { ...ws.settings.retentionDays, ...patch.retentionDays };
+  if (patch.defaultProvider !== undefined) next.defaultProvider = patch.defaultProvider ? String(patch.defaultProvider).slice(0, 40) : null;
+  if (patch.defaultModel !== undefined) next.defaultModel = patch.defaultModel ? String(patch.defaultModel).slice(0, 80) : null;
   const updated = await store.update<Workspace>("workspaces", ws.id, { settings: next });
   await recordAudit(store, {
     workspaceId: actor.workspaceId,

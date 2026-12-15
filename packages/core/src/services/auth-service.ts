@@ -173,7 +173,21 @@ export async function login(
   await store.insert("sessions", session);
 
   if (!mfaRequired) {
-    await store.update<UserProfile>("users", user.id, { lastLoginAt: ts });
+    // Signing in cancels a pending account deletion (design spec: deletion can be reversed for 30 days).
+    const patch: Partial<UserProfile> = { lastLoginAt: ts };
+    if (user.deletionScheduledAt) patch.deletionScheduledAt = null;
+    await store.update<UserProfile>("users", user.id, patch);
+    if (user.deletionScheduledAt) {
+      await recordAudit(store, {
+        workspaceId: user.workspaceId,
+        actorId: user.id,
+        action: "account.deletion_cancelled",
+        targetType: "user",
+        targetId: user.id,
+        outcome: "success",
+        detail: { reason: "signed_in_again" },
+      });
+    }
     await recordAudit(store, {
       workspaceId: user.workspaceId,
       actorId: user.id,

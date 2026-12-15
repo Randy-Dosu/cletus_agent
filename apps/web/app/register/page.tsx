@@ -1,9 +1,20 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AuthLangSwitch, AuthShell, AuthTitle } from "@/components/AuthShell";
+import { usePrefs } from "@/components/Prefs";
 
-export default function RegisterPage() {
+function RegisterForm() {
+  return (
+    <AuthShell maxWidth={440}>
+      <RegisterInner />
+    </AuthShell>
+  );
+}
+
+function RegisterInner() {
   const router = useRouter();
+  const { t } = usePrefs();
   const [form, setForm] = useState({ name: "", email: "", password: "", language: "en", timezone: "UTC" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,37 +34,43 @@ export default function RegisterPage() {
       setError(data?.error?.message || "Could not create account");
       return;
     }
-    router.push("/login");
+    router.push("/login?registered=1");
   }
 
   return (
-    <main className="container narrow" style={{ paddingTop: 48 }}>
-      <div className="card">
-        <h1 style={{ fontSize: "1.5rem" }}>Create owner account</h1>
-        <p className="muted small">
-          The first account owns the workspace. Invited trusted users join through an invitation link instead.
-        </p>
-        <form onSubmit={submit}>
-          <div className="field"><label htmlFor="name">Display name</label><input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
-          <div className="field"><label htmlFor="email">Email</label><input id="email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
-          <div className="field"><label htmlFor="password">Password (min 12 characters)</label><input id="password" type="password" minLength={12} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></div>
-          <div className="row">
-            <div className="field grow">
-              <label htmlFor="lang">Language</label>
-              <select id="lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-                <option value="en">English</option>
-                <option value="es">Español</option>
-              </select>
-            </div>
-            <div className="field grow">
-              <label htmlFor="tz">Timezone</label>
-              <input id="tz" value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} />
-            </div>
+    <>
+      <AuthTitle>{t("auth.createOwner")}</AuthTitle>
+      <p className="auth-sub">
+        The first account owns the workspace. Invited trusted users join through an invitation link instead.
+      </p>
+      <form onSubmit={submit}>
+        <div className="field"><label htmlFor="name">{t("settings.displayName")}</label><input id="name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="email">{t("auth.email")}</label><input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="password">{t("auth.password")} (min 12 characters)</label><input id="password" type="password" autoComplete="new-password" minLength={12} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></div>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <div className="field grow">
+            <label htmlFor="lang">{t("common.language")}</label>
+            <select id="lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
           </div>
-          {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
-          <button className="btn btn-primary" disabled={busy}>{busy ? "Creating…" : "Create account"}</button>
-        </form>
+          <div className="field grow">
+            <label htmlFor="tz">{t("settings.timezone")}</label>
+            <input id="tz" value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} />
+          </div>
+        </div>
+        {error && <div className="banner banner-danger" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? "Creating…" : t("auth.createOwner")}</button>
+      </form>
+      <div className="auth-meta-row">
+        <a href="/login" className="btn-link">{t("auth.title")}</a>
+        <AuthLangSwitch />
       </div>
-    </main>
+    </>
   );
+}
+
+export default function RegisterPage() {
+  return <RegisterForm />;
 }

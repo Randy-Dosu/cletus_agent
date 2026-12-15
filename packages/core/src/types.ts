@@ -87,6 +87,8 @@ export interface UserProfile extends BaseRecord {
   mfaSecret?: string | null;
   mfaRecoveryHashes?: string[];
   lastLoginAt?: string | null;
+  /** Set when the account is scheduled for deletion. Data is removed after 30 days; signing in again cancels it. */
+  deletionScheduledAt?: string | null;
 }
 
 export interface Workspace extends BaseRecord {
@@ -101,6 +103,9 @@ export interface WorkspaceSettings {
   demo?: boolean;
   /** Owner kill switch: halts automations and external LLM disclosure until turned off. */
   emergencyStop?: boolean;
+  /** Owner-chosen provider/model preference (must be on the configured allowlist to be used). */
+  defaultProvider?: string | null;
+  defaultModel?: string | null;
 }
 
 export interface WorkspaceMember extends BaseRecord {
@@ -416,6 +421,14 @@ export interface NotificationPreferences extends BaseRecord {
   briefingEnabled: boolean;
   briefingCron: string; // "0 8 * * *" (UTC)
   timezone: string;
+  /** Alert delivery controls (design spec: sound/vibration once at top, per-event switches below). */
+  alerts?: {
+    soundEnabled: boolean;
+    vibrationEnabled: boolean;
+    volume: number; // 0..1
+    urgentBreaksQuietHours: boolean;
+    events: Record<string, { sound: boolean; vibration: boolean; banner: boolean }>;
+  };
 }
 
 export interface Integration extends BaseRecord {

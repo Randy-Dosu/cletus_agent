@@ -15,7 +15,7 @@ export const GET = withApi(async () => {
 
 export const POST = withApi(async (req) => {
   const { actor, user } = await requirePermission(Permission.TASKS_WRITE);
-  const body = await readJson<{ title?: string; goal?: string; execute?: boolean; dueAt?: string; priority?: "low" | "normal" | "high"; kind?: string }>(req);
+  const body = await readJson<{ title?: string; goal?: string; execute?: boolean; dueAt?: string; priority?: "low" | "normal" | "high"; kind?: string; conversationId?: string | null }>(req);
   if (!body.title || !body.goal) {
     return NextResponse.json({ error: { code: "validation_error", message: "title and goal are required" } }, { status: 400 });
   }
@@ -24,6 +24,7 @@ export const POST = withApi(async (req) => {
     title: body.title,
     goal: body.goal,
     language: user.language,
+    conversationId: body.conversationId ?? null,
   });
   if (body.dueAt) await store.update<Task>("tasks", task.id, { dueAt: body.dueAt });
   if (body.priority) await store.update<Task>("tasks", task.id, { priority: body.priority });

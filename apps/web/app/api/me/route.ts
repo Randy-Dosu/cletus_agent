@@ -21,6 +21,7 @@ export const GET = withApi(async () => {
       timezone: ctx.user.timezone,
       role: ctx.user.role,
       mfaEnabled: ctx.user.mfaEnabled,
+      deletionScheduledAt: ctx.user.deletionScheduledAt ?? null,
     },
     actor: ctx.actor,
     workspace: workspace ? { id: workspace.id, name: workspace.name, settings: workspace.settings } : null,

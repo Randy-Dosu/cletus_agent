@@ -1,4 +1,4 @@
-import { deliverDueNotifications, expireMemory, expireStaleApprovals, generateBriefing, processReminders, type JobHandler } from "@cletus/core";
+import { deliverDueNotifications, expireMemory, expireStaleApprovals, generateBriefing, processReminders, processScheduledDeletions, type JobHandler } from "@cletus/core";
 import type { JobContext } from "./jobs";
 
 /**
@@ -13,6 +13,8 @@ export async function registerPhaseJobHandlers(ctx: JobContext): Promise<Record<
     await deliverDueNotifications(store, { now: new Date() });
     await expireMemory(store);
     await expireStaleApprovals(store);
+    // Accounts past their 30-day deletion grace period are removed here (idempotent).
+    await processScheduledDeletions(store, { now: new Date() });
   };
 
   handlers["briefing.generate"] = async (job) => {

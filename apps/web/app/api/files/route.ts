@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   MAX_FILE_BYTES,
+  MAX_USER_BYTES,
   Permission,
   listFilesForActor,
   newId,
@@ -17,8 +18,10 @@ export const runtime = "nodejs";
 
 export const GET = withApi(async () => {
   const { actor } = await requirePermission(Permission.FILES_READ);
-  const files = await listFilesForActor(getStore(), actor);
-  return NextResponse.json({ files });
+  const store = getStore();
+  const files = await listFilesForActor(store, actor);
+  const usedBytes = files.reduce((sum, f) => sum + (f.size || 0), 0);
+  return NextResponse.json({ files, usedBytes, quotaBytes: MAX_USER_BYTES, maxFileBytes: MAX_FILE_BYTES });
 });
 
 /**
