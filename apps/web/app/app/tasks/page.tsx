@@ -205,10 +205,10 @@ export default function TasksPage() {
       <div className="row between" style={{ marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
         <div className="pill-row" role="tablist" aria-label={t("tasks.title")}>
           <button type="button" role="tab" aria-selected={tab === "open"} className={`pill${tab === "open" ? " active" : ""}`} onClick={() => setTab("open")}>
-            {t("tasks.open")} <span className="pill-count">{open.length}</span>
+            {t("tasks.tabOpen")} <span className="pill-count">{open.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={tab === "done"} className={`pill${tab === "done" ? " active" : ""}`} onClick={() => setTab("done")}>
-            {t("tasks.done")} <span className="pill-count">{done.length}</span>
+            {t("tasks.tabDone")} <span className="pill-count">{done.length}</span>
           </button>
         </div>
         <span className="tiny muted row" style={{ gap: 6 }}>
@@ -220,8 +220,8 @@ export default function TasksPage() {
 
       {error && <div className="banner banner-danger" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
 
-      <form className="card task-add" onSubmit={addTask} aria-label={t("tasks.addTask")}>
-        <label htmlFor="new-task" className="sr-only">{t("tasks.addTask")}</label>
+      <form className="card task-add" onSubmit={addTask} aria-label={t("tasks.add")}>
+        <label htmlFor="new-task" className="sr-only">{t("tasks.add")}</label>
         <input
           id="new-task"
           placeholder={t("tasks.addPlaceholder")}
@@ -232,7 +232,7 @@ export default function TasksPage() {
         <label htmlFor="new-task-due" className="sr-only">{lang === "es" ? "Fecha y hora" : "Date and time"}</label>
         <input id="new-task-due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} style={{ width: 190 }} />
         <button className="btn btn-primary" disabled={adding || !title.trim()} type="submit">
-          <Plus aria-hidden="true" /> {t("tasks.addTask")}
+          <Plus aria-hidden="true" /> {t("tasks.add")}
         </button>
       </form>
 
@@ -242,7 +242,7 @@ export default function TasksPage() {
         open.length === 0 ? (
           <div className="card">
             <p style={{ fontWeight: 700, marginBottom: 4 }}>{t("tasks.emptyTitle")}</p>
-            <p className="muted small" style={{ marginBottom: 0 }}>{t("tasks.emptySub")}</p>
+            <p className="muted small" style={{ marginBottom: 0 }}>{t("tasks.emptyOpen")}</p>
           </div>
         ) : (
           (["today", "week", "later"] as Group[]).map((g) =>
