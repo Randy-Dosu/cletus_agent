@@ -49,8 +49,6 @@ export const STRINGS: Dict = {
   "news.noStories": { en: "No recent headlines for these topics. Try other topics or refresh later.", es: "No hay titulares recientes para estos temas. Prueba otros o vuelve más tarde." },
   "news.loadError": { en: "Could not load your news. Try again.", es: "No se pudieron cargar tus noticias. Reinténtalo." },
   "news.saveError": { en: "Could not save your topics. Try again.", es: "No se pudieron guardar tus temas. Reinténtalo." },
-  "news.more": { en: "Show more headlines", es: "Ver más titulares" },
-  "news.less": { en: "Show fewer headlines", es: "Ver menos titulares" },
   "news.topic.world": { en: "World", es: "Mundo" },
   "news.topic.africa": { en: "Africa", es: "África" },
   "news.topic.technology": { en: "Technology", es: "Tecnología" },

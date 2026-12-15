@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  NEWS_FEEDS, combineHeadlines, effectiveTopics, fetchTopic, parseRss, selectedTopics, topicsFromMemory, validTopics,
+  MAX_NEWS_HEADLINES, NEWS_FEEDS, combineHeadlines, effectiveTopics, fetchTopic, parseRss, selectedTopics, topicsFromMemory, validTopics,
 } from "../lib/news";
 
 const now = new Date("2026-12-15T13:00:00Z").getTime();
@@ -52,7 +52,10 @@ describe("personalized news", () => {
     expect(mock.mock.calls[0][0]).toBe(NEWS_FEEDS.science);
     expect(combineHeadlines([a, b])).toHaveLength(1);
     const many = Array.from({ length: 10 }, (_, i) => ({ ...a[0], url: `${a[0].url}/${i}` }));
-    expect(combineHeadlines([many])).toHaveLength(8);
+    expect(MAX_NEWS_HEADLINES).toBe(3);
+    expect(combineHeadlines([many])).toHaveLength(MAX_NEWS_HEADLINES);
+    const other = many.map((story, i) => ({ ...story, topic: "sports" as const, url: `${story.url}/sports/${i}` }));
+    expect(combineHeadlines([many, other]).map((story) => story.url)).toEqual([many[0].url, other[0].url, many[1].url]);
   });
 
   it("reports failed feeds rather than showing invented headlines", async () => {

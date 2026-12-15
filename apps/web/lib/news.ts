@@ -3,6 +3,7 @@ import type { MemoryItem } from "@cletus/core";
 export const NEWS_TOPICS = ["world", "africa", "technology", "business", "science", "health", "sports", "entertainment"] as const;
 export type NewsTopic = (typeof NEWS_TOPICS)[number];
 export const DEFAULT_NEWS_TOPICS: NewsTopic[] = ["world"];
+export const MAX_NEWS_HEADLINES = 3;
 
 // Only fixed, public category feeds: no names, memory text or user queries leave Cletus.
 export const NEWS_FEEDS: Record<NewsTopic, string> = {
@@ -120,14 +121,14 @@ export async function fetchTopic(topic: NewsTopic, now = Date.now()): Promise<He
 export function combineHeadlines(groups: Headline[][]): Headline[] {
   const seen = new Set<string>();
   const combined: Headline[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     for (const group of groups) {
       const story = group[i];
       if (story && !seen.has(story.url)) {
         seen.add(story.url);
         combined.push(story);
       }
-      if (combined.length >= 8) return combined;
+      if (combined.length >= MAX_NEWS_HEADLINES) return combined;
     }
   }
   return combined;

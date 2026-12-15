@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { NEWS_TOPICS, type Headline, type NewsTopic } from "@/lib/news";
+import { MAX_NEWS_HEADLINES, NEWS_TOPICS, type Headline, type NewsTopic } from "@/lib/news";
 import { usePrefs } from "@/components/Prefs";
 
 interface NewsResponse {
@@ -16,7 +16,6 @@ export function NewsPanel() {
   const [news, setNews] = useState<NewsResponse | null>(null);
   const [draft, setDraft] = useState<NewsTopic[]>([]);
   const [editing, setEditing] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -56,7 +55,6 @@ export function NewsPanel() {
       const response = await fetch("/api/news", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ topics: draft }) });
       if (!response.ok) throw new Error("save failed");
       setEditing(false);
-      setExpanded(false);
       await load();
     } catch {
       setError(t("news.saveError"));
@@ -64,7 +62,7 @@ export function NewsPanel() {
   }
 
   const label = (topic: NewsTopic) => t(`news.topic.${topic}`);
-  const stories = expanded ? news?.headlines : news?.headlines.slice(0, 4);
+  const stories = news?.headlines.slice(0, MAX_NEWS_HEADLINES);
 
   return (
     <section className="news-panel" aria-label={t("news.title")}>
@@ -106,7 +104,6 @@ export function NewsPanel() {
               <div className="tiny muted">{story.source} · {label(story.topic)} · <time dateTime={story.publishedAt}>{new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(new Date(story.publishedAt))}</time></div>
             </article>
           ))}
-          {(news?.headlines.length || 0) > 4 && <button type="button" className="btn-link small" onClick={() => setExpanded(!expanded)}>{expanded ? t("news.less") : t("news.more")}</button>}
         </div>
       ) : null}
     </section>
