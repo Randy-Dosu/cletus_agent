@@ -104,8 +104,9 @@ export default function ChatPage() {
   const dictation = useDictation({
     lang: spokenLang === "es" ? "es" : spokenLang === "en" ? "en" : lang,
     onTranscript: (text) => {
-      setInput((cur) => (cur ? `${cur} ${text}` : text));
-      composerRef.current?.focus();
+      // The review card's Send button submits the reviewed words, not just copies
+      // them into the composer and requires a second, surprising Send click.
+      void sendText([input.trim(), text].filter(Boolean).join(" "), true);
     },
     announce: (m) => { setMicAnnounce(m); announce(m); },
   });
@@ -685,9 +686,12 @@ export default function ChatPage() {
 
       {dictation.state === "blocked" && (
         <section className="mic-card mic-blocked" role="alert">
-          <h3>{t("chat.micBlockedTitle")}</h3>
-          <p className="small">{t("chat.micBlockedBody")}</p>
-          <button type="button" className="btn btn-sm" onClick={dictation.dismiss}>{t("chat.micKeepTyping")}</button>
+          <h3>{t(dictation.errorCode === "not-allowed" || dictation.errorCode === "service-not-allowed" ? "chat.micBlockedTitle" : "chat.micErrorTitle")}</h3>
+          <p className="small">{t(dictation.errorCode === "network" ? "chat.micNetworkError" : dictation.errorCode === "audio-capture" ? "chat.micDeviceError" : dictation.errorCode === "not-allowed" || dictation.errorCode === "service-not-allowed" ? "chat.micBlockedBody" : "chat.micOtherError")}</p>
+          <div className="row mic-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={dictation.press}>{t("common.retry")}</button>
+            <button type="button" className="btn btn-sm" onClick={dictation.dismiss}>{t("chat.micKeepTyping")}</button>
+          </div>
         </section>
       )}
 

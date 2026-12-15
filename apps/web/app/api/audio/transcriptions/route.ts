@@ -19,7 +19,7 @@ export const runtime = "nodejs";
 /**
  * Speech-to-text. Policy: transcripts are sensitive. External speech providers require an
  * owner-approved allowlist (SPEECH_ALLOWED_PROVIDERS). Without one, only the browser's
- * on-device speech recognition is used (handled client-side; this endpoint refuses external upload).
+ * speech service may be used (handled client-side; the browser vendor may process audio remotely).
  */
 export const POST = withApi(async (req) => {
   const { actor } = await requirePermission(Permission.VOICE_USE);
@@ -29,7 +29,7 @@ export const POST = withApi(async (req) => {
   if (external.length === 0) {
     throw new CletusError(
       ErrorCodes.POLICY_UNAVAILABLE,
-      "No external speech provider is approved. Use the browser's on-device speech input instead.",
+      "No external speech provider is approved. Use the browser's speech input instead.",
       403,
     );
   }

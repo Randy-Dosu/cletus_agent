@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Push-to-talk dictation (design spec pp.17-19). Uses the browser's on-device speech recognition:
+ * Push-to-talk dictation (design spec pp.17-19). Uses the browser's speech recognition
+ * service (which may be remote, depending on browser settings):
  *  - the mic never sends a message on its own: text lands in the review box, the user sends it
  *  - first use in a session asks for consent (session grant, up to 30 minutes)
  *  - recording stops after 60 s of silence or 5 minutes total
@@ -35,18 +36,23 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
   const [liveText, setLiveText] = useState("");
   const [reviewText, setReviewText] = useState("");
   const [whyOpen, setWhyOpen] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  // SpeechRecognition callbacks are registered before React rerenders. Keep the latest
+  // transcript in a ref so onend never reads the empty value captured at start.
+  const transcriptRef = useRef("");
   const startedAt = useRef(0);
   const lastResultAt = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const gotAnyText = useRef(false);
 
   useEffect(() => {
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
     if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setState("unsupported");
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
-      recRef.current?.abort?.();
+      const rec = recRef.current;
+      recRef.current = null;
+      rec?.abort?.();
     };
   }, []);
 
@@ -66,11 +72,14 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
     }
   }, []);
 
-  const finish = useCallback(() => {
+  const finish = useCallback((rec: SpeechRecognitionLike) => {
+    // Cancel/abort and late events from an older recording must not change the UI.
+    if (recRef.current !== rec) return;
     stopTimer();
     recRef.current = null;
-    if (gotAnyText.current && liveText.trim()) {
-      setReviewText(liveText.trim());
+    const text = transcriptRef.current.trim();
+    if (text) {
+      setReviewText(text);
       setState("review");
       announce?.("Dictation ready. Review the text, then press Send.");
     } else {
@@ -78,7 +87,7 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
       setState("nothing_heard");
       announce?.("We did not hear anything.");
     }
-  }, [announce, liveText, stopTimer]);
+  }, [announce, stopTimer]);
 
   const startRecording = useCallback(() => {
     const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
@@ -91,33 +100,33 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
     rec.lang = lang === "es" ? "es-ES" : "en-US";
     rec.continuous = true;
     rec.interimResults = true;
-    gotAnyText.current = false;
+    transcriptRef.current = "";
+    setErrorCode(null);
     lastResultAt.current = Date.now();
     rec.onresult = (e) => {
+      if (recRef.current !== rec) return;
       let text = "";
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript + " ";
+      for (let i = 0; i < e.results.length; i++) text += `${e.results[i][0]?.transcript || ""} `;
       const clean = text.replace(/\s+/g, " ").trim();
       if (clean) {
-        gotAnyText.current = true;
+        transcriptRef.current = clean;
         lastResultAt.current = Date.now();
+        setLiveText(clean);
       }
-      setLiveText(clean);
     };
     rec.onerror = (e) => {
-      stopTimer();
-      if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
-        recRef.current = null;
-        setState("blocked");
-        announce?.("Microphone blocked.");
-      } else if (e?.error === "no-speech") {
-        finish();
+      if (recRef.current !== rec) return;
+      if (e?.error === "no-speech") {
+        finish(rec);
       } else {
-        finish();
+        stopTimer();
+        recRef.current = null; // onend follows onerror; keep this error visible.
+        setErrorCode(e?.error || "unknown");
+        setState("blocked");
+        announce?.("Speech recognition failed. Check your microphone and browser settings.");
       }
     };
-    rec.onend = () => {
-      finish();
-    };
+    rec.onend = () => finish(rec);
     recRef.current = rec;
     startedAt.current = Date.now();
     setElapsed(0);
@@ -125,9 +134,12 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
     try {
       rec.start();
     } catch {
+      recRef.current = null;
+      setErrorCode("not-allowed");
       setState("blocked");
       return;
     }
+    if (recRef.current !== rec) return; // Some browsers fail synchronously from start().
     setState("recording");
     announce?.("Recording. Press Stop when you are done.");
     timerRef.current = setInterval(() => {
@@ -174,25 +186,24 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
   const notNow = useCallback(() => setState("idle"), []);
 
   const stop = useCallback(() => {
-    if (!recRef.current) {
-      finish();
-      return;
-    }
+    if (!recRef.current) return;
     setState("processing");
     recRef.current.stop();
-  }, [finish]);
+  }, []);
 
   const cancel = useCallback(() => {
-    gotAnyText.current = false;
+    const rec = recRef.current;
+    recRef.current = null;
     try {
-      recRef.current?.abort?.();
+      rec?.abort?.();
     } catch {
       /* ignore */
     }
     stopTimer();
-    recRef.current = null;
+    transcriptRef.current = "";
     setLiveText("");
     setReviewText("");
+    setErrorCode(null);
     setState("idle");
   }, [stopTimer]);
 
@@ -221,6 +232,7 @@ export function useDictation(opts: { lang: "en" | "es"; onTranscript: (text: str
 
   return {
     state,
+    errorCode,
     elapsed,
     liveText,
     reviewText,

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -24,14 +23,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <DemoBanner />
         {children}
-        <footer className="public-foot container" style={{ maxWidth: 1120, margin: "0 auto" }}>
-          <div className="row between">
-            <span>Cletus — owner authority, least privilege, private by default.</span>
-            <span>
-              <Link href="/privacy">Privacy</Link> · <Link href="/security">Security</Link> · <Link href="/status">Status</Link> · <Link href="/login">Sign in</Link>
-            </span>
-          </div>
-        </footer>
       </body>
     </html>
   );

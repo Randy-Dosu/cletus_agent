@@ -29,9 +29,6 @@ export function AuthShell({ children, maxWidth = 400 }: { children: React.ReactN
         <div className="auth-card" style={{ maxWidth }}>
           {children}
         </div>
-        <p className="auth-foot">
-          <a href="/privacy">Privacy</a> · <a href="/security">Security</a> · <a href="/status">Status</a>
-        </p>
       </main>
     </PrefsProvider>
   );
