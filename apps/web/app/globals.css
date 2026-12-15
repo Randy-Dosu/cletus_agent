@@ -712,21 +712,6 @@ tr:last-child td { border-bottom: 0; }
 .composer-send:hover { background: var(--primary-soft); }
 .composer-send:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.example-prompts { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 12px; }
-.example-prompt {
-  text-align: left;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-  border-radius: 10px;
-  padding: 10px 14px;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  max-width: 100%;
-}
-.example-prompt:hover { background: var(--panel-2); }
-
 /* Mic dictation states (R3 flow handled by the browser's speech service) */
 .mic-card { border-radius: 12px; padding: 14px 18px; border: 1px solid var(--warn-line); background: var(--warn-bg); margin-bottom: 12px; }
 .mic-card h3 { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
@@ -1121,3 +1106,21 @@ tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .switch > span, .quota-meter > span, .dropzone, .home-card { transition: none; }
 }
+
+/* Headlines in the empty chat view; the greeting remains above this section. */
+.news-panel { margin-top: 20px; width: min(100%, 720px); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px; }
+.news-head { gap: 12px; align-items: flex-start; }
+.news-head h2 { font-size: 17px; margin: 0 0 4px; }
+.news-head p { margin: 0; }
+.news-settings { margin: 14px 0; padding: 12px; border-radius: 10px; background: var(--panel-2); }
+.news-settings p { margin: 0 0 10px; }
+.news-settings .btn { margin-top: 10px; }
+.news-topics { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.news-topic { border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); background: var(--panel); }
+.news-topic.selected { border-color: var(--primary); background: var(--primary); color: var(--primary-ink); }
+.news-topic:disabled { opacity: .5; cursor: not-allowed; }
+.news-list { margin-top: 10px; display: grid; gap: 0; }
+.news-item { padding: 12px 0; border-top: 1px solid var(--line); }
+.news-link { font-weight: 600; line-height: 1.35; display: inline-block; margin-bottom: 5px; }
+.news-panel .btn-link { cursor: pointer; }
+@media (max-width: 600px) { .news-panel { padding: 12px; } .news-head .btn { white-space: nowrap; } }

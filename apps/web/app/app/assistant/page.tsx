@@ -18,6 +18,7 @@ import { usePrefs } from "@/components/Prefs";
 import { chatWelcome } from "@/lib/greeting";
 import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import { useDictation } from "@/components/useDictation";
+import { NewsPanel } from "@/components/NewsPanel";
 
 interface Conversation {
   id: string;
@@ -62,17 +63,6 @@ type Failure =
   | { kind: "offline"; message: string; retryText: string }
   | { kind: "stopped"; message: string }
   | { kind: "generic"; message: string; retryText?: string };
-
-const EXAMPLES_EN = [
-  "Summarise my meeting notes into an agenda",
-  "Remind me tomorrow at 09:00 to send the project proposal",
-  "What does my budget spreadsheet say about Q3?",
-];
-const EXAMPLES_ES = [
-  "Resume mis notas de reunión en un orden del día",
-  "Recuérdame mañana a las 09:00 enviar la propuesta del proyecto",
-  "¿Qué dice mi hoja de presupuesto sobre el tercer trimestre?",
-];
 
 function isRunning(t: TaskRow | null | undefined): boolean {
   return Boolean(t && ["queued", "running", "awaiting_approval", "planned"].includes(t.status) && !(t as { cancelRequested?: boolean }).cancelRequested);
@@ -527,11 +517,7 @@ export default function ChatPage() {
           <div className="col" style={{ gap: 4 }}>
             <p className="chat-welcome">{profileLoaded && currentTime ? chatWelcome(currentTime, displayName, lang, accountTimezone) : t("chat.emptyTitle")}</p>
             <p className="muted" style={{ marginBottom: 0 }}>{t("chat.emptySub")}</p>
-            <div className="example-prompts">
-              {(lang === "es" ? EXAMPLES_ES : EXAMPLES_EN).map((p) => (
-                <button key={p} type="button" className="example-prompt" onClick={() => sendText(p, true)}>{p}</button>
-              ))}
-            </div>
+            <NewsPanel />
           </div>
         )}
 

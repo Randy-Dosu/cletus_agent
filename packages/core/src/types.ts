@@ -79,6 +79,8 @@ export interface UserProfile extends BaseRecord {
   displayName: string;
   language: Language;
   timezone: string;
+  /** User-selected news categories, separate from remembered preferences. */
+  newsTopics?: string[];
   role: Role;
   status: "active" | "suspended" | "revoked";
   /** demo/self-hosted auth only */
