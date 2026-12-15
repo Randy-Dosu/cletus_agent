@@ -1,10 +1,28 @@
-import type { JobHandler } from "@cletus/core";
+import { deliverDueNotifications, expireMemory, expireStaleApprovals, generateBriefing, processReminders, type JobHandler } from "@cletus/core";
 import type { JobContext } from "./jobs";
 
 /**
- * Phase-specific job handlers are registered here (reminders, calendar, retention, etc.).
- * Returns an empty map until later phases add handlers.
+ * Phase-specific job handlers: reminders, recurring tasks, briefing generation and maintenance.
  */
-export async function registerPhaseJobHandlers(_ctx: JobContext): Promise<Record<string, JobHandler>> {
-  return {};
+export async function registerPhaseJobHandlers(ctx: JobContext): Promise<Record<string, JobHandler>> {
+  const { store } = ctx;
+  const handlers: Record<string, JobHandler> = {};
+
+  handlers["reminders.tick"] = async () => {
+    await processReminders(store, { now: new Date() });
+    await deliverDueNotifications(store, { now: new Date() });
+    await expireMemory(store);
+    await expireStaleApprovals(store);
+  };
+
+  handlers["briefing.generate"] = async (job) => {
+    const actorId = String(job.ownerId || job.payload.actorId || "");
+    const user = await store.get<import("@cletus/core").UserProfile>("users", actorId);
+    if (!user) return;
+    const { getActorForUser } = await import("@cletus/core");
+    const actor = await getActorForUser(store, user);
+    await generateBriefing(store, actor, new Date());
+  };
+
+  return handlers;
 }

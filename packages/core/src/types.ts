@@ -374,3 +374,39 @@ export interface SpeechUsageRecord extends BaseRecord {
   estimatedCostUsd: number;
   language: Language;
 }
+
+export interface MemoryItem extends BaseRecord {
+  scope: "personal" | "project";
+  projectId?: string | null;
+  category: string;
+  content: string;
+  source: string;
+  sourceRef?: string | null;
+  confidence: number;
+  status: "proposed" | "active" | "archived";
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+}
+
+export interface Notification extends BaseRecord {
+  userId: string;
+  kind: "reminder" | "briefing" | "system" | "approval";
+  title: string;
+  body: string;
+  channel: "in_app" | "email";
+  status: "pending" | "delivered" | "failed" | "read";
+  scheduledFor: string;
+  deliveredAt?: string | null;
+  relatedTaskId?: string | null;
+  emailOutbox?: { to: string; subject: string; body: string } | null;
+}
+
+export interface NotificationPreferences extends BaseRecord {
+  userId: string;
+  emailEnabled: boolean;
+  quietHoursStart: string | null; // "22:00"
+  quietHoursEnd: string | null; // "07:00"
+  briefingEnabled: boolean;
+  briefingCron: string; // "0 8 * * *" (UTC)
+  timezone: string;
+}

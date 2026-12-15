@@ -26,3 +26,5 @@ export * from "./services/conversation-service";
 export * from "./services/file-service";
 export * from "./services/device-service";
 export * from "./services/voice-service";
+export * from "./services/memory-service";
+export * from "./services/task-org-service";

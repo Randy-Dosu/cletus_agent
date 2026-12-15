@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { RemindersPanel } from "./reminders-section";
 
 interface TaskRow {
   id: string;
@@ -26,6 +27,7 @@ interface StepRow {
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<TaskRow[] | null>(null);
+  const [members, setMembers] = useState<Array<{ userId: string; displayName: string | null }>>([]);
   const [selected, setSelected] = useState<{ task: TaskRow; steps: StepRow[] } | null>(null);
   const [form, setForm] = useState({ title: "", goal: "", dueAt: "", priority: "normal" });
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +41,7 @@ export default function TasksPage() {
 
   useEffect(() => {
     load();
+    fetch("/api/members").then((r) => r.json()).then((d) => { if (Array.isArray(d.members)) setMembers(d.members.map((m: { userId: string; displayName: string | null }) => ({ userId: m.userId, displayName: m.displayName }))); }).catch(() => undefined);
   }, [load]);
 
   async function create(e: React.FormEvent) {
@@ -137,6 +140,8 @@ export default function TasksPage() {
           </table>
         )}
       </div>
+
+      <RemindersPanel members={members} />
 
       {selected && (
         <div className="card">

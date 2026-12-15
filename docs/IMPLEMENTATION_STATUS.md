@@ -11,7 +11,7 @@ Tracks what is actually implemented in code per phase, with honest gaps. Spec do
 | 4 Files | Implemented (demo store) | Signature validation, quarantine, private storage, PDF/DOCX/TXT/MD/CSV/JSON/ZIP parsers, chunking, keyword retrieval with page/section citations, quotas (10 MB file / 500 MB user), deletion propagation, owner-only access. No malware scanner (documented gap). |
 | 5 Desktop agent | Implemented (protocol + Node agent; no Electron shell) | Device registration, short-lived rotated credentials, HMAC-signed expiring commands, outbound pull (no inbound port), root allowlist + path canonicalisation/symlink checks, app allowlist, no arbitrary shell, pause/revoke/kill switch, command audit. Windows packager/signing is documented, not built in this Linux sandbox. |
 | 6 Voice | Implemented (voice UI + assets API; provider adapters) | On-device browser STT/TTS with visible recording + stop, EN/ES detection, transcript summary gated by privacy gateway, owner-only voice asset upload with explicit consent record, private storage and deletion, OpenAI speech adapters gated by `SPEECH_ALLOWED_PROVIDERS`. Live WebRTC real-time voice and provider-side voice cloning are not enabled (require owner provider validation). |
-| 7 Memory & tasks | Pending | |
+| 7 Memory & tasks | Implemented | User-controlled memory (propose/dedupe/approve/edit/expire/delete/export, private by default), scheduled tasks with due dates, priority, recurrence, delegation to project members, reminders scheduler with idempotent delivery, quiet hours (timezone aware), in-app + email outbox notifications, daily briefings. Proactive website monitoring is Phase 8. |
 | 8 Integrations | Pending | |
 | 9 Autonomy | Pending | |
 | 10 Hardening | Pending | |
