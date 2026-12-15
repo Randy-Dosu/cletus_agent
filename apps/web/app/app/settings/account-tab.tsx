@@ -90,6 +90,7 @@ export function AccountTab() {
   }
 
   async function logout() {
+    if (!window.confirm(t("auth.confirmSignOut"))) return;
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   }

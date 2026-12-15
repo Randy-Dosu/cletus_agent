@@ -19,6 +19,7 @@ export const STRINGS = {
   "nav.moreTitle": { en: "More", es: "Más" },
   "nav.tools": { en: "Tools", es: "Herramientas" },
   "nav.signOut": { en: "Sign out", es: "Cerrar sesión" },
+  "auth.confirmSignOut": { en: "Are you sure you want to sign out of this browser?", es: "¿Seguro que quieres cerrar sesión en este navegador?" },
   "nav.library": { en: "Library", es: "Biblioteca" },
   "nav.memory": { en: "Memory", es: "Memoria" },
   "nav.projects": { en: "Projects", es: "Proyectos" },
