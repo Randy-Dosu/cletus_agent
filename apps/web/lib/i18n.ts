@@ -269,6 +269,24 @@ export const STRINGS = {
   "tasks.briefing": { en: "Generate briefing", es: "Generar resumen" },
   "tasks.schedulerTick": { en: "Run scheduler now", es: "Ejecutar programador ahora" },
 
+  // Voice
+  "voice.subtitle": { en: "Dictate, review, send.", es: "Dicta, revisa y envía." },
+  "voice.unsupported": { en: "Speech recognition isn't available here. You can still type.", es: "El reconocimiento de voz no está disponible aquí. Puedes escribir." },
+  "voice.micError": { en: "Check your microphone permission and try again.", es: "Comprueba el permiso del micrófono e inténtalo de nuevo." },
+  "voice.speechUnavailable": { en: "Speech playback isn't available in this browser.", es: "La reproducción de voz no está disponible en este navegador." },
+  "voice.sampleRequired": { en: "Add a sample and confirm it's your voice.", es: "Añade una muestra y confirma que es tu voz." },
+  "voice.sentApproval": { en: "Sent. Review the approval request in Approvals.", es: "Enviado. Revisa la solicitud en Aprobaciones." },
+  "voice.sent": { en: "Sent. Open Chat to see the reply.", es: "Enviado. Abre Chat para ver la respuesta." },
+  "voice.transcript": { en: "Transcript", es: "Transcripción" },
+  "voice.browserNote": { en: "For dictation, your browser may use an online service. Only sent text reaches Cletus.", es: "Para dictar, tu navegador puede usar un servicio en línea. Cletus solo recibe el texto enviado." },
+  "voice.samplesTitle": { en: "Voice samples", es: "Muestras de voz" },
+  "voice.samplesNote": { en: "Private samples. Delete anytime.", es: "Muestras privadas. Elimínalas cuando quieras." },
+  "voice.audioSample": { en: "Audio file", es: "Archivo de audio" },
+  "voice.consentName": { en: "Your name", es: "Tu nombre" },
+  "voice.recording": { en: "Recording", es: "Grabando" },
+  "voice.sampleTitle": { en: "Add a sample", es: "Añadir una muestra" },
+  "voice.consentStatement": { en: "I confirm that this audio sample is my own voice, that I own it, and that I consent to Cletus storing it privately for owner-only voice generation. I will not use it for deception or impersonation.", es: "Confirmo que esta muestra de audio es de mi propia voz, que me pertenece y que consiento que Cletus la almacene de forma privada para generar voz solo para el propietario. No la usaré para engañar ni suplantar a nadie." },
+
   // Files
   "files.title": { en: "Files", es: "Archivos" },
   "files.beta": { en: "Beta", es: "Beta" },

@@ -1,4 +1,6 @@
 "use client";
+import "./voice.css";
+import { Mic, Send, ShieldCheck, Trash2, Upload, Volume2 } from "lucide-react";
 import { pageLabel } from "@/lib/page-labels";
 import { uiLabel } from "@/lib/ui-labels";
 import { usePrefs } from "@/components/Prefs";
@@ -13,7 +15,7 @@ interface VoiceAsset {
   consentRecord?: { confirmedByName: string; confirmedAt: string };
 }
 
-// Minimal typings for browser SpeechRecognition (on-device, no audio leaves the browser)
+// Minimal typings for browser SpeechRecognition (processing depends on the browser).
 type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
@@ -26,8 +28,8 @@ type SpeechRecognitionLike = {
 };
 
 export default function VoicePage() {
-  const { lang } = usePrefs();
-  const [language, setLanguage] = useState<"en" | "es">("en");
+  const { lang, t } = usePrefs();
+  const [language, setLanguage] = useState<"en" | "es">(lang);
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +131,7 @@ export default function VoicePage() {
   async function uploadSample(e: React.FormEvent) {
     e.preventDefault();
     if (!sample || !ownership) {
-      setError("Attach a sample and confirm it is your own voice.");
+      setError(t("voice.sampleRequired"));
       return;
     }
     setBusy(true);
@@ -162,75 +164,94 @@ export default function VoicePage() {
   }
 
   return (
-    <div>
-      <div className="page-head">
+    <div className="page voice-page">
+      <div className="page-head voice-page-head">
         <div>
           <div className="phase">{pageLabel("Voice", lang)}</div>
           <h1 className="page-title">{pageLabel("Voice &amp; speech", lang)}</h1>
-          <div className="page-sub">{pageLabel("On-device speech input/output in English and Spanish. Recording is always visibly indicated; you can stop at any time.", lang)}</div>
+          <p className="page-sub">{t("voice.subtitle")}</p>
         </div>
-        <select className="inline-input" value={language} onChange={(e) => setLanguage(e.target.value as "en" | "es")} style={{ width: 140 }}>
-          <option value="en">English</option>
-          <option value="es">Español</option>
-        </select>
+        <div className="voice-language">
+          <label htmlFor="voice-language">{pageLabel("Language", lang)}</label>
+          <select id="voice-language" value={language} onChange={(e) => setLanguage(e.target.value as "en" | "es")}>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
       </div>
 
-      {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
-      {notice && <div className="banner banner-ok" style={{ marginBottom: 12 }}>{notice}</div>}
+      {error && <div className="banner banner-danger voice-feedback" role="alert">{error}</div>}
+      {notice && <div className="banner banner-ok voice-feedback" role="status">{notice}</div>}
 
-      <div className="card">
-        <h3>{pageLabel("Voice input", lang)}</h3>
-        {!supported && <p className="small muted">{pageLabel("Speech recognition is not available in this browser; text input remains available everywhere.", lang)}</p>}
-        <div className="row">
-          <button className={`btn ${recording ? "btn-danger" : "btn-primary"}`} onClick={recording ? stopRecording : startRecording} disabled={!supported}>
-            {recording ? pageLabel("Stop recording", lang) : pageLabel("Start voice input", lang)}
-          </button>
-          {recording && <span className="badge badge-danger">{pageLabel("● recording", lang)}</span>}
-          <button className="btn" onClick={speak} disabled={!transcript.trim()}>{pageLabel("Speak transcript", lang)}</button>
-          <button className="btn" onClick={sendToAssistant} disabled={!transcript.trim() || busy}>{pageLabel("Send to assistant", lang)}</button>
-        </div>
-        <textarea className="mt-2" placeholder={pageLabel("Transcript appears here…", lang)} value={transcript} onChange={(e) => setTranscript(e.target.value)} />
-        <p className="tiny muted">{pageLabel("Browser speech recognition runs on-device in supported browsers; no audio is uploaded by this page.", lang)}</p>
-      </div>
+      <div className="voice-layout">
+        <section className="card voice-panel" aria-labelledby="voice-input-title">
+          <div className="voice-panel-head">
+            <span className="voice-panel-icon" aria-hidden="true"><Mic /></span>
+            <h2 id="voice-input-title">{pageLabel("Voice input", lang)}</h2>
+          </div>
+          {!supported && <p className="small muted">{t("voice.unsupported")}</p>}
+          <div className="voice-recorder">
+            <button type="button" className={`btn ${recording ? "btn-danger" : "btn-primary"}`} onClick={recording ? stopRecording : startRecording} disabled={!supported}>
+              <Mic aria-hidden="true" />{recording ? pageLabel("Stop recording", lang) : pageLabel("Start voice input", lang)}
+            </button>
+            {recording && <span className="badge badge-danger voice-recording" role="status"><span aria-hidden="true" className="voice-live-dot" />{t("voice.recording")}</span>}
+          </div>
+          <div className="field voice-transcript">
+            <label htmlFor="voice-transcript">{t("voice.transcript")}</label>
+            <textarea id="voice-transcript" placeholder={pageLabel("Transcript appears here…", lang)} value={transcript} onChange={(e) => setTranscript(e.target.value)} />
+          </div>
+          <div className="voice-actions">
+            <button type="button" className="btn" onClick={speak} disabled={!transcript.trim()}><Volume2 aria-hidden="true" />{pageLabel("Speak transcript", lang)}</button>
+            <button type="button" className="btn btn-primary" onClick={sendToAssistant} disabled={!transcript.trim() || busy}><Send aria-hidden="true" />{pageLabel("Send to assistant", lang)}</button>
+          </div>
+          <p className="voice-note">{t("voice.browserNote")}</p>
+        </section>
 
-      <div className="card">
-        <h3>{pageLabel("Owner voice assets", lang)}</h3>
-        <p className="small muted">
-          {pageLabel("Cloning is limited to the owner&apos;s own voice. Samples are stored privately (owner-only bucket) with an explicit consent record and can be deleted at any time.", lang)}{" "}</p>
-        {assets && assets.length > 0 ? (
-          <table>
-            <thead><tr><th>{pageLabel("Asset", lang)}</th><th>{pageLabel("Language", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("Consent", lang)}</th><th></th></tr></thead>
-            <tbody>
+        <section className="card voice-panel" aria-labelledby="voice-assets-title">
+          <div className="voice-panel-head">
+            <span className="voice-panel-icon" aria-hidden="true"><ShieldCheck /></span>
+            <div>
+              <h2 id="voice-assets-title">{t("voice.samplesTitle")}</h2>
+              <p>{t("voice.samplesNote")}</p>
+            </div>
+          </div>
+          {!assets ? <p className="muted small">{pageLabel("Loading…", lang)}</p> : assets.length > 0 ? (
+            <ul className="voice-assets">
               {assets.map((a) => (
-                <tr key={a.id}>
-                  <td><strong>{a.name}</strong></td>
-                  <td><span className="badge">{a.language}</span></td>
-                  <td><span className="badge badge-ok">{uiLabel(a.status, lang)}</span></td>
-                  <td className="tiny">{a.consentRecord ? `${a.consentRecord.confirmedByName} · ${new Date(a.consentRecord.confirmedAt).toLocaleDateString()}` : "—"}</td>
-                  <td className="right"><button className="btn btn-sm btn-danger" onClick={() => deleteAsset(a.id)}>{pageLabel("Delete", lang)}</button></td>
-                </tr>
+                <li className="voice-asset" key={a.id}>
+                  <div className="voice-asset-info">
+                    <strong>{a.name}</strong>
+                    <span className="voice-asset-meta">
+                      {a.language === "es" ? "Español" : a.language === "en" ? "English" : a.language}
+                      {a.consentRecord && <> · {pageLabel("Consent", lang)}: {a.consentRecord.confirmedByName} · {new Date(a.consentRecord.confirmedAt).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB")}</>}
+                    </span>
+                  </div>
+                  <div className="voice-asset-controls">
+                    <span className="badge badge-ok">{uiLabel(a.status, lang)}</span>
+                    <button type="button" className="btn btn-sm btn-soft-danger" onClick={() => deleteAsset(a.id)} aria-label={`${pageLabel("Delete", lang)} ${a.name}`}><Trash2 aria-hidden="true" />{pageLabel("Delete", lang)}</button>
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="muted small">{pageLabel("No voice assets yet.", lang)}</p>
-        )}
+            </ul>
+          ) : <p className="muted small voice-empty">{pageLabel("No voice assets yet.", lang)}</p>}
 
-        <form onSubmit={uploadSample} className="mt-2">
-          <div className="row">
-            <div className="field grow"><label htmlFor="v-name">{pageLabel("Asset name", lang)}</label><input id="v-name" value={assetName} onChange={(e) => setAssetName(e.target.value)} required /></div>
-            <div className="field grow"><label htmlFor="v-consent">{pageLabel("Your full name (consent)", lang)}</label><input id="v-consent" value={consentName} onChange={(e) => setConsentName(e.target.value)} required /></div>
-          </div>
-          <div className="field">
-            <label htmlFor="v-file">{pageLabel("Audio sample (audio/*)", lang)}</label>
-            <input id="v-file" type="file" accept="audio/*" onChange={(e) => setSample(e.target.files?.[0] || null)} />
-          </div>
-          <label className="small" style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}>
-            <input type="checkbox" checked={ownership} onChange={(e) => setOwnership(e.target.checked)} style={{ width: "auto", marginTop: 4 }} />
-            <span>{statement || pageLabel("I confirm this sample is my own voice and I consent to private owner-only storage.", lang)}</span>
-          </label>
-          <button className="btn btn-primary mt-2" disabled={busy || !ownership || !sample}>{pageLabel("Upload owner voice sample", lang)}</button>
-        </form>
+          <form onSubmit={uploadSample} className="voice-upload-form">
+            <h3>{t("voice.sampleTitle")}</h3>
+            <div className="voice-upload-fields">
+              <div className="field"><label htmlFor="v-name">{pageLabel("Asset name", lang)}</label><input id="v-name" value={assetName} onChange={(e) => setAssetName(e.target.value)} required /></div>
+              <div className="field"><label htmlFor="v-consent">{t("voice.consentName")}</label><input id="v-consent" value={consentName} onChange={(e) => setConsentName(e.target.value)} required /></div>
+            </div>
+            <div className="field">
+              <label htmlFor="v-file">{t("voice.audioSample")}</label>
+              <input id="v-file" type="file" accept="audio/*" onChange={(e) => setSample(e.target.files?.[0] || null)} />
+            </div>
+            <label className="voice-consent">
+              <input type="checkbox" checked={ownership} onChange={(e) => setOwnership(e.target.checked)} />
+              <span>{lang === "es" ? t("voice.consentStatement") : statement || t("voice.consentStatement")}</span>
+            </label>
+            <button className="btn btn-primary voice-upload-button" disabled={busy || !ownership || !sample}><Upload aria-hidden="true" />{pageLabel("Upload owner voice sample", lang)}</button>
+          </form>
+        </section>
       </div>
     </div>
   );
