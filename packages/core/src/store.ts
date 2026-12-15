@@ -31,7 +31,8 @@ export type Collection =
   | "workflow_templates"
   | "workflow_runs"
   | "dev_actions"
-  | "decision_reports";
+  | "decision_reports"
+  | "change_records";
 
 export const ALL_COLLECTIONS: Collection[] = [
   "users",
@@ -64,6 +65,7 @@ export const ALL_COLLECTIONS: Collection[] = [
   "workflow_runs",
   "dev_actions",
   "decision_reports",
+  "change_records",
 ];
 
 export type Filter = Partial<{ [K in keyof BaseRecord]: unknown }> & Record<string, unknown>;

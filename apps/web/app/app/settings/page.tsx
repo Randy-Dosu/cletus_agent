@@ -1,6 +1,7 @@
 "use client";
 import { PolicySimulator } from "./policy-sim";
 import { OwnerControls } from "./owner-controls";
+import { OpsPanel } from "./ops-panel";
 import { useCallback, useEffect, useState } from "react";
 
 interface Me {
@@ -167,6 +168,7 @@ export default function SettingsPage() {
         </p>
       </div>
       {me.user.role === "owner" && <OwnerControls />}
+      {me.user.role === "owner" && <OpsPanel />}
       <PolicySimulator />
     </div>
   );
