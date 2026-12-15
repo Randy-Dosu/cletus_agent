@@ -1,0 +1,48 @@
+/* Devices: card-based list keeps controls readable without a page-wide table overflow. */
+.devices-page { width: 100%; min-width: 0; }
+.devices-head-copy { min-width: 0; max-width: 72ch; }
+.devices-page .page-head > .btn { flex: none; }
+.devices-page .card > h3 { margin: 0 0 16px; font-size: 18px; }
+.devices-page .banner { overflow-wrap: anywhere; }
+
+.devices-register-form,
+.devices-command-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px, 190px) auto; gap: 12px; align-items: end; }
+.devices-register-form .field,
+.devices-command-form .field { min-width: 0; margin: 0; }
+.devices-register-form > .btn,
+.devices-command-form > .btn { white-space: nowrap; }
+
+.devices-list { display: grid; gap: 12px; }
+.device-entry { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.device-entry-open { border-color: var(--primary-soft-line); }
+.device-entry-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.device-entry-identity { min-width: 0; display: grid; gap: 3px; }
+.device-entry-name { overflow-wrap: anywhere; }
+.device-entry-head .badge { flex: none; }
+.device-entry-facts { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); gap: 12px; margin: 14px 0; }
+.device-entry-facts > div { min-width: 0; }
+.device-entry-facts dt { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+.device-entry-facts dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.device-entry-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.device-selected { min-width: 0; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.device-selected .row > h3 { min-width: 0; overflow-wrap: anywhere; }
+.device-selected-summary { overflow-wrap: anywhere; }
+.devices-command-form { grid-template-columns: minmax(145px, 190px) minmax(0, 1fr) auto; }
+.devices-command-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: 8px; }
+.devices-command-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.devices-command-table { min-width: 600px; }
+.devices-command-table td:last-child { overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .devices-register-form,
+  .devices-command-form { grid-template-columns: minmax(0, 1fr); }
+  .devices-register-form > .btn,
+  .devices-command-form > .btn { justify-self: start; white-space: normal; }
+  .device-entry-facts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (max-width: 420px) {
+  .devices-page .card { padding: 16px; }
+  .device-entry { padding: 12px; }
+  .device-entry-actions .btn { flex: 1 1 auto; }
+}
