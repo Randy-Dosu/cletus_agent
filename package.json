@@ -1,0 +1,29 @@
+{
+  "name": "cletus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cletus — permission-governed personal AI assistant (web + backend + local agent)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @cletus/web",
+    "build": "npm run build -w @cletus/web",
+    "start": "npm run start -w @cletus/web",
+    "typecheck": "npm run typecheck -w @cletus/core && npm run typecheck -w @cletus/web && npm run typecheck -w @cletus/desktop-agent",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "agent": "npm run start -w @cletus/desktop-agent",
+    "ci": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
