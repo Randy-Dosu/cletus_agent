@@ -108,7 +108,7 @@ export const STRINGS: Dict = {
 
   // Chat
   "chat.stopTask": { en: "Stop task", es: "Detener tarea" },
-  "chat.placeholder": { en: "Message Cletus. Passwords and keys are blocked.", es: "Escribe a Cletus. Las contraseñas y claves están bloqueadas." },
+  "chat.placeholder": { en: "Message Cletus", es: "Escribe a Cletus" },
   "chat.emptyTitle": { en: "No conversations yet", es: "Aún no hay conversaciones" },
   "chat.emptySub": { en: "Ask a question or give Cletus a task.", es: "Haz una pregunta o dale una tarea a Cletus." },
   "chat.plan": { en: "Plan · step {n} of {total}", es: "Plan · paso {n} de {total}" },
