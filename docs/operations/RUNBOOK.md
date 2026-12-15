@@ -21,7 +21,7 @@
 2. **Compromised trusted user** → Members → Suspend (revokes sessions and blocks API access). Review their project memberships and task assignments.
 3. **Compromised device** → Devices → Revoke (cancels pending commands; agent stops on next heartbeat 401).
 4. **Compromised connector token** → Integrations → Revoke (clears encrypted bundle, best-effort upstream revoke).
-5. **Rollback code** → redeploy previous commit; database migrations are additive (`0001`–`0003`) and safe to leave in place.
+5. **Rollback code** → redeploy previous commit; database migrations are additive (`0001`–`0004`) and safe to leave in place.
 6. **Restore data** → Settings → Download backup (verify checksum via `/api/admin/backup`), restore with `POST /api/admin/backup { action: "restore", bundle, confirm: "RESTORE" }` (owner only).
 
 ## Backup & restore exercise (tested in `hardening.test.ts`)

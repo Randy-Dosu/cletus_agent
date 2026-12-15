@@ -20,10 +20,10 @@
 - Malware scanning of uploads not implemented (type/size/quarantine only).
 - WhatsApp/Instagram personal-account automation intentionally not offered (requires business API eligibility).
 - Browser automation is not included; desktop app is a headless Node agent (Electron shell and Windows installer signing pending a Windows build environment).
-- Live Supabase RLS validation and an external penetration test are pending a live environment.
+- Supabase schema applied and verified live (`0001`–`0004`: 31 tables with RLS enabled+forced, 47 policies, 5 private buckets); an external penetration test is still pending. Object storage uses Supabase Storage REST in cloud mode and local disk in demo mode.
 - `npm audit` currently reports **0 vulnerabilities** (patched `postcss` 8.5.35 pinned via a root npm override).
 - Security headers in non-production builds allow same-origin preview embedding; production builds send `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
 
 **Upgrade / rollback**
-- Migrations `0001`–`0003` are additive. Rollback = redeploy the previous commit (no destructive down-migrations).
+- Migrations `0001`–`0004` are additive. Rollback = redeploy the previous commit (no destructive down-migrations).
 - Desktop agent: when a signed installer/update channel exists, publish version + checksum here; the agent reports `agentVersion` on every heartbeat.
