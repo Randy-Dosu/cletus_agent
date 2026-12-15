@@ -21,13 +21,13 @@ describe("personalized news", () => {
     }
     expect(selectedTopics(["bogus"])).toEqual([]);
     const remembered = topicsFromMemory([
-      memory("I follow Ghana news"), memory("I like football updates"),
+      memory("I follow Ghana news"), memory("I prefer football"),
       memory("I like technology news", { status: "proposed" }),
       memory("I like science headlines", { status: "archived" }),
       memory("I follow business news", { scope: "project" }),
       memory("I like health news", { category: "fact" }),
       memory("I follow music news", { expiresAt: "2026-01-01T00:00:00Z" }),
-      memory("I do not like sports headlines"),
+      memory("I do not like sports headlines"), memory("I prefer not to see health news"),
     ], now);
     expect(remembered).toEqual(["africa", "sports"]);
     expect(effectiveTopics(["technology"], remembered)).toEqual(["technology", "africa", "sports"]);

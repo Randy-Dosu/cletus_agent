@@ -44,8 +44,8 @@ export function topicsFromMemory(items: Pick<MemoryItem, "category" | "status" |
     if (item.category !== "preference" || item.status !== "active" || item.scope !== "personal") continue;
     if (item.expiresAt && Date.parse(item.expiresAt) <= now) continue;
     const text = item.content.slice(0, 500);
-    if (!/\b(?:news|headlines|updates|interested in|follow|like|noticias|titulares|actualizaciones|interesa|sigo|gusta)\b/i.test(text)) continue;
-    if (/\b(?:not interested|don't|do not|avoid|dislike|no quiero|no me|evita|sin noticias)\b/i.test(text)) continue;
+    if (!/\b(?:news|headlines|updates|interested in|follow|like|prefer|enjoy|favourite|favorite|noticias|titulares|actualizaciones|interesa|sigo|gusta|prefiero)\b/i.test(text)) continue;
+    if (/\b(?:not interested|prefer not|don't|do not|avoid|dislike|no quiero|no me|evita|sin noticias)\b/i.test(text)) continue;
     for (const topic of NEWS_TOPICS) if (TOPIC_TERMS[topic].test(text)) found.add(topic);
   }
   return [...found];
