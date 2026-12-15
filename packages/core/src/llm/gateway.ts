@@ -136,6 +136,16 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
   const workspace = input.actor.workspaceId ? await store.get<Workspace>("workspaces", input.actor.workspaceId) : null;
   const settings: WorkspaceSettings = workspace?.settings ?? { language: "en", monthlyBudgetUsd: 10, retentionDays: {} };
 
+  // 2b. Owner emergency stop: halts external disclosure (offline provider still allowed? No — halts LLM disclosure entirely).
+  if (settings.emergencyStop) {
+    await logCall(store, input, { provider: input.provider || "unknown", model: input.model || "unknown", decision: "denied_policy", correlationId, errorCode: ErrorCodes.EMERGENCY_STOP });
+    await recordAudit(store, {
+      workspaceId: input.actor.workspaceId, actorId: input.actor.id, action: "llm.request_blocked_emergency_stop", targetType: "llm_call",
+      policyDecision: "blocked", outcome: "denied", correlationId, detail: { purpose: input.purpose },
+    });
+    throw new CletusError(ErrorCodes.EMERGENCY_STOP, "Emergency stop is active: LLM disclosure and automations are halted until the owner turns it off in Settings.", 423);
+  }
+
   // 3. Provider selection + allowlist
   const allowedProviders = resolveAllowedProviders({
     llmAllowedProviders: (env.LLM_ALLOWED_PROVIDERS || "")

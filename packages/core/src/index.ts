@@ -42,3 +42,4 @@ export * from "./services/policy-service";
 export * from "./services/collaboration-service";
 export * from "./services/developer-service";
 export * from "./services/decision-support-service";
+export * from "./services/hardening-service";

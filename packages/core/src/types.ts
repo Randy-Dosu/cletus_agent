@@ -99,6 +99,8 @@ export interface WorkspaceSettings {
   monthlyBudgetUsd: number;
   retentionDays: Record<string, number>;
   demo?: boolean;
+  /** Owner kill switch: halts automations and external LLM disclosure until turned off. */
+  emergencyStop?: boolean;
 }
 
 export interface WorkspaceMember extends BaseRecord {

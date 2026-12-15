@@ -1,5 +1,6 @@
 "use client";
 import { PolicySimulator } from "./policy-sim";
+import { OwnerControls } from "./owner-controls";
 import { useCallback, useEffect, useState } from "react";
 
 interface Me {
@@ -165,6 +166,7 @@ export default function SettingsPage() {
           the owner can revoke all sessions by suspending and reactivating a member.
         </p>
       </div>
+      {me.user.role === "owner" && <OwnerControls />}
       <PolicySimulator />
     </div>
   );
