@@ -1,4 +1,5 @@
 "use client";
+import "./members.css";
 import { pageLabel } from "@/lib/page-labels";
 import { uiLabel } from "@/lib/ui-labels";
 import { usePrefs } from "@/components/Prefs";
@@ -30,7 +31,7 @@ const ALL_PERMISSIONS = [
 ];
 
 export default function MembersPage() {
-  const { lang } = usePrefs();
+  const { lang, t } = usePrefs();
   const [members, setMembers] = useState<MemberRow[] | null>(null);
   const [canInvite, setCanInvite] = useState(false);
   const [email, setEmail] = useState("");
@@ -90,45 +91,56 @@ export default function MembersPage() {
   }
 
   return (
-    <div>
+    <div className="page members-page">
       <div className="page-head">
         <div>
           <div className="phase">{pageLabel("Members", lang)}</div>
           <h1 className="page-title">{pageLabel("Trusted users", lang)}</h1>
-          <div className="page-sub">{pageLabel("Up to 5 trusted users. Private data stays private by default; share projects explicitly.", lang)}</div>
+          <p className="page-sub">{pageLabel("Up to 5 trusted users. Private data stays private by default; share projects explicitly.", lang)}</p>
         </div>
       </div>
 
-      <div className="card">
-        <h3>{pageLabel("Members", lang)}</h3>
-        {!members ? (
-          <p className="muted">{pageLabel("Loading…", lang)}</p>
-        ) : (
-          <table>
-            <thead>
-              <tr><th>{pageLabel("User", lang)}</th><th>{pageLabel("Role", lang)}</th><th>{pageLabel("Status", lang)}</th><th>{pageLabel("Permissions", lang)}</th><th>{pageLabel("Actions", lang)}</th></tr>
-            </thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.id}>
-                  <td>
+      <section className="card members-section" aria-labelledby="members-list-title">
+        <h2 id="members-list-title">{pageLabel("Members", lang)}</h2>
+        {!members ? <p className="muted">{pageLabel("Loading…", lang)}</p> : members.length === 0 ? <p className="muted">{t("members.empty")}</p> : (
+          <div className="members-list">
+            {members.map((m) => (
+              <article className="members-item" key={m.id}>
+                <div className="members-item-head">
+                  <div className="members-identity">
                     <strong>{m.displayName || "—"}</strong>
-                    <div className="tiny muted">{m.email}</div>
-                  </td>
-                  <td><span className="badge">{uiLabel(m.role, lang)}</span></td>
-                  <td>
+                    {m.email && <span className="muted small">{m.email}</span>}
+                  </div>
+                  <div className="members-badges">
+                    <span className="badge">{uiLabel(m.role, lang)}</span>
                     <span className={`badge ${m.status === "active" ? "badge-ok" : m.status === "revoked" ? "badge-danger" : "badge-warn"}`}>{uiLabel(m.status, lang)}</span>
-                  </td>
-                  <td>
-                    {m.role === "owner" ? (
-                      <span className="tiny muted">{pageLabel("All permissions (owner)", lang)}</span>
-                    ) : (
-                      <div className="row" style={{ gap: 4 }}>
+                  </div>
+                </div>
+                {m.role === "owner" ? (
+                  <p className="members-owner-note">{pageLabel("All permissions (owner)", lang)}</p>
+                ) : (
+                  <>
+                    {canInvite && (
+                      <div className="members-item-actions">
+                        {m.status !== "active" ? (
+                          <button type="button" className="btn btn-sm btn-ok" onClick={() => setStatus(m.id, "active")}>{pageLabel("Reactivate", lang)}</button>
+                        ) : (
+                          <>
+                            <button type="button" className="btn btn-sm" onClick={() => setStatus(m.id, "suspended")}>{pageLabel("Suspend", lang)}</button>
+                            <button type="button" className="btn btn-sm btn-soft-danger" onClick={() => setStatus(m.id, "revoked")}>{pageLabel("Revoke", lang)}</button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    <details className="members-permissions">
+                      <summary>{pageLabel("Permissions", lang)} <span className="members-permission-count">{m.permissions.length}</span></summary>
+                      <div className="members-permission-grid">
                         {ALL_PERMISSIONS.map((p) => (
                           <button
                             key={p}
                             type="button"
                             className={`btn btn-sm ${m.permissions.includes(p) ? "btn-primary" : ""}`}
+                            aria-pressed={m.permissions.includes(p)}
                             disabled={!canInvite}
                             onClick={() => togglePermission(m, p)}
                           >
@@ -136,61 +148,48 @@ export default function MembersPage() {
                           </button>
                         ))}
                       </div>
-                    )}
-                  </td>
-                  <td>
-                    {m.role !== "owner" && canInvite && (
-                      <div className="row" style={{ gap: 6 }}>
-                        {m.status !== "active" ? (
-                          <button className="btn btn-sm btn-ok" onClick={() => setStatus(m.id, "active")}>{pageLabel("Reactivate", lang)}</button>
-                        ) : (
-                          <>
-                            <button className="btn btn-sm" onClick={() => setStatus(m.id, "suspended")}>{pageLabel("Suspend", lang)}</button>
-                            <button className="btn btn-sm btn-danger" onClick={() => setStatus(m.id, "revoked")}>{pageLabel("Revoke", lang)}</button>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </details>
+                  </>
+                )}
+              </article>
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
       {canInvite && (
-        <div className="card">
-          <h3>{pageLabel("Invite a trusted user", lang)}</h3>
+        <section className="card members-section members-invite" aria-labelledby="members-invite-title">
+          <h2 id="members-invite-title">{pageLabel("Invite a trusted user", lang)}</h2>
           <form onSubmit={invite}>
-            <div className="field">
+            <div className="field members-email-field">
               <label htmlFor="invite-email">{pageLabel("Email", lang)}</label>
               <input id="invite-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
-            <div className="field">
-              <label>{pageLabel("Permissions", lang)}</label>
-              <div className="row" style={{ gap: 6 }}>
+            <fieldset className="members-fieldset">
+              <legend>{pageLabel("Permissions", lang)}</legend>
+              <div className="members-permission-grid">
                 {ALL_PERMISSIONS.map((p) => (
                   <button
                     key={p}
                     type="button"
                     className={`btn btn-sm ${permissions.includes(p) ? "btn-primary" : ""}`}
+                    aria-pressed={permissions.includes(p)}
                     onClick={() => setPermissions(permissions.includes(p) ? permissions.filter((x) => x !== p) : [...permissions, p])}
                   >
                     {uiLabel(p, lang)}
                   </button>
                 ))}
               </div>
-            </div>
-            {error && <div className="banner banner-danger" style={{ marginBottom: 10 }}>{error}</div>}
+            </fieldset>
+            {error && <div className="banner banner-danger members-feedback" role="alert">{error}</div>}
             {inviteLink && (
-              <div className="banner banner-ok" style={{ marginBottom: 10 }}>
-                {pageLabel("Invitation created. Share this one-time link:", lang)}{" "}<code>{inviteLink}</code>
+              <div className="banner banner-ok members-feedback" role="status">
+                {pageLabel("Invitation created. Share this one-time link:", lang)} <code>{inviteLink}</code>
               </div>
             )}
-            <button className="btn btn-primary">{pageLabel("Create invitation", lang)}</button>
+            <button className="btn btn-primary members-invite-submit">{pageLabel("Create invitation", lang)}</button>
           </form>
-        </div>
+        </section>
       )}
     </div>
   );

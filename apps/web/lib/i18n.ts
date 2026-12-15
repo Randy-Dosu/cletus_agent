@@ -269,6 +269,9 @@ export const STRINGS = {
   "tasks.briefing": { en: "Generate briefing", es: "Generar resumen" },
   "tasks.schedulerTick": { en: "Run scheduler now", es: "Ejecutar programador ahora" },
 
+  // Members
+  "members.empty": { en: "No members yet.", es: "Aún no hay miembros." },
+
   // Voice
   "voice.subtitle": { en: "Dictate, review, send.", es: "Dicta, revisa y envía." },
   "voice.unsupported": { en: "Speech recognition isn't available here. You can still type.", es: "El reconocimiento de voz no está disponible aquí. Puedes escribir." },

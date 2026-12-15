@@ -1,0 +1,36 @@
+/* Membership: identity and actions remain visible while permission controls expand on demand. */
+.members-page { min-width: 0; }
+.members-page .page-head > div { min-width: 0; }
+.members-page .page-sub { margin: 5px 0 0; max-width: 68ch; }
+.members-section { min-width: 0; }
+.members-section h2 { margin: 0 0 16px; font-size: 18px; }
+.members-list { display: grid; gap: 12px; }
+.members-item { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.members-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.members-identity { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.members-identity strong, .members-identity span { overflow-wrap: anywhere; }
+.members-badges { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.members-owner-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.members-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.members-permissions { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+.members-permissions summary { width: fit-content; max-width: 100%; cursor: pointer; font-size: 13px; font-weight: 600; padding: 3px 0; }
+.members-permissions summary::marker { color: var(--muted); }
+.members-permissions summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
+.members-permission-count { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 12px; }
+.members-permission-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px; margin-top: 12px; }
+.members-permission-grid .btn { min-width: 0; justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.members-email-field { max-width: 420px; }
+.members-fieldset { min-width: 0; border: 0; padding: 0; margin: 16px 0; }
+.members-fieldset legend { font-size: 14px; font-weight: 600; padding: 0; }
+.members-fieldset .members-permission-grid { margin-top: 8px; }
+.members-feedback { margin-bottom: 14px; overflow-wrap: anywhere; }
+.members-feedback code { overflow-wrap: anywhere; word-break: break-word; }
+.members-invite-submit { max-width: 100%; white-space: normal; }
+
+@media (max-width: 600px) {
+  .members-section { padding: 16px; }
+  .members-item { padding: 14px; }
+  .members-item-head { flex-direction: column; gap: 9px; }
+  .members-badges { justify-content: flex-start; }
+  .members-permission-grid { grid-template-columns: minmax(0, 1fr); }
+}
