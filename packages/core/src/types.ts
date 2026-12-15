@@ -350,3 +350,27 @@ export interface DeviceCommand extends BaseRecord {
   deliveredAt?: string | null;
   finishedAt?: string | null;
 }
+
+export interface VoiceAsset extends BaseRecord {
+  name: string;
+  language: Language;
+  purpose: string;
+  storagePath: string;
+  mime: string;
+  durationSeconds: number | null;
+  /** Explicit confirmation that the sample is the owner's own voice. */
+  ownershipConfirmed: boolean;
+  consentRecord: { confirmedByName: string; confirmedAt: string; statement: string };
+  provider: string | null;
+  status: "pending_review" | "approved" | "rejected" | "deleted";
+  deletedAt?: string | null;
+}
+
+export interface SpeechUsageRecord extends BaseRecord {
+  kind: "stt" | "tts";
+  provider: string;
+  characters?: number;
+  seconds?: number;
+  estimatedCostUsd: number;
+  language: Language;
+}
