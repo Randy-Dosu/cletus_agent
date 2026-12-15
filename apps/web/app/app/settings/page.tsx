@@ -1,4 +1,5 @@
 "use client";
+import { PolicySimulator } from "./policy-sim";
 import { useCallback, useEffect, useState } from "react";
 
 interface Me {
@@ -164,6 +165,7 @@ export default function SettingsPage() {
           the owner can revoke all sessions by suspending and reactivating a member.
         </p>
       </div>
+      <PolicySimulator />
     </div>
   );
 }

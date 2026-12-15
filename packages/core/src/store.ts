@@ -25,7 +25,13 @@ export type Collection =
   | "notifications"
   | "jobs"
   | "usage"
-  | "llm_calls";
+  | "llm_calls"
+  | "agents"
+  | "agent_runs"
+  | "workflow_templates"
+  | "workflow_runs"
+  | "dev_actions"
+  | "decision_reports";
 
 export const ALL_COLLECTIONS: Collection[] = [
   "users",
@@ -52,6 +58,12 @@ export const ALL_COLLECTIONS: Collection[] = [
   "jobs",
   "usage",
   "llm_calls",
+  "agents",
+  "agent_runs",
+  "workflow_templates",
+  "workflow_runs",
+  "dev_actions",
+  "decision_reports",
 ];
 
 export type Filter = Partial<{ [K in keyof BaseRecord]: unknown }> & Record<string, unknown>;
