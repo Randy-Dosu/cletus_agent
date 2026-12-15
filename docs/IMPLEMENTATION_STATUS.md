@@ -8,7 +8,7 @@ Tracks what is actually implemented in code per phase, with honest gaps. Spec do
 | 1 Foundation | Pending | |
 | 2 Identity & data | Implemented (demo store + adapters) | Owner + trusted users, invitations (max 5), TOTP MFA, sessions, projects, audit, RLS migrations (`packages/db`), private buckets, Supabase store adapter. Lacks live Supabase validation in this sandbox. |
 | 3 Core assistant | Implemented (demo + provider adapters) | Chat, conversations, `approve_sensitive` privacy gateway (classify, secret block, minimise, budgets, allowlist, fail-closed), approvals bound to HMAC action hash + expiry, orchestrator task plans with tool registry, cancellation, durable job queue with idempotency/backoff, EN/ES. Live external provider calls require keys and staging validation. |
-| 4 Files | Pending | |
+| 4 Files | Implemented (demo store) | Signature validation, quarantine, private storage, PDF/DOCX/TXT/MD/CSV/JSON/ZIP parsers, chunking, keyword retrieval with page/section citations, quotas (10 MB file / 500 MB user), deletion propagation, owner-only access. No malware scanner (documented gap). |
 | 5 Desktop agent | Pending | |
 | 6 Voice | Pending | |
 | 7 Memory & tasks | Pending | |
