@@ -171,3 +171,147 @@ export interface UsageLedgerEntry extends BaseRecord {
   taskId?: string | null;
   approved?: boolean;
 }
+
+export interface Conversation extends BaseRecord {
+  title: string;
+  language: Language;
+  classification: Classification;
+  visibility: "private" | "workspace";
+  projectId?: string | null;
+  summary?: string | null;
+}
+
+export interface Message extends BaseRecord {
+  conversationId: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  classification: Classification;
+  provider?: string | null;
+  model?: string | null;
+  approvalId?: string | null;
+  taskId?: string | null;
+  pendingApprovalId?: string | null;
+  meta?: Record<string, unknown>;
+}
+
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired" | "consumed" | "invalidated";
+
+export interface Approval extends BaseRecord {
+  requesterId: string;
+  approverId: string | null;
+  kind: "llm_call" | "tool_call";
+  status: ApprovalStatus;
+  actionHash: string;
+  expiresAt: string;
+  purpose: string;
+  provider: string | null;
+  model: string | null;
+  riskLevel: string;
+  dataSummary: {
+    classification: Classification;
+    categories: string[];
+    sourceItems: string[];
+    preview: string;
+    minimizedPreview: string;
+    redactions: number;
+    uncertainty?: string | null;
+  };
+  /** Exact request bound to the action hash. Never shown in listings. */
+  payload: Record<string, unknown>;
+  taskId?: string | null;
+  stepId?: string | null;
+  conversationId?: string | null;
+  messageId?: string | null;
+  decision?: { by: string | null; at: string | null; note?: string | null } | null;
+}
+
+export type TaskStatus =
+  | "draft"
+  | "planned"
+  | "awaiting_approval"
+  | "queued"
+  | "running"
+  | "paused"
+  | "completed"
+  | "partially_completed"
+  | "failed"
+  | "cancelled";
+
+export type RiskLevel = "L0" | "L1" | "L2" | "L3" | "L4";
+
+export interface Task extends BaseRecord {
+  title: string;
+  goal: string;
+  language: Language;
+  status: TaskStatus;
+  assigneeId: string;
+  createdBy: string;
+  projectId?: string | null;
+  conversationId?: string | null;
+  riskLevel: RiskLevel;
+  requiresApproval: boolean;
+  resultSummary?: string | null;
+  error?: string | null;
+  pendingApprovalId?: string | null;
+  dueAt?: string | null;
+  priority?: "low" | "normal" | "high";
+  completedAt?: string | null;
+  cancelRequested?: boolean;
+}
+
+export interface TaskStep extends BaseRecord {
+  taskId: string;
+  index: number;
+  title: string;
+  description: string;
+  kind: "llm" | "tool" | "manual";
+  toolName?: string | null;
+  toolArgs?: Record<string, unknown> | null;
+  status: "pending" | "running" | "awaiting_approval" | "completed" | "failed" | "skipped" | "cancelled";
+  riskLevel: RiskLevel;
+  requiresApproval: boolean;
+  result?: string | null;
+  error?: string | null;
+  approvalId?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+}
+
+export interface Job extends BaseRecord {
+  type: string;
+  payload: Record<string, unknown>;
+  status: "queued" | "running" | "done" | "failed" | "cancelled";
+  runAt: string;
+  attempts: number;
+  maxAttempts: number;
+  idempotencyKey?: string | null;
+  lastError?: string | null;
+  finishedAt?: string | null;
+}
+
+export interface LlmCallRecord extends BaseRecord {
+  actorId: string;
+  provider: string;
+  model: string;
+  purpose: string;
+  classification: Classification;
+  decision: "auto_allowed" | "approved" | "blocked_secret" | "denied_budget" | "denied_policy" | "error";
+  approvalId?: string | null;
+  correlationId: string | null;
+  conversationId?: string | null;
+  taskId?: string | null;
+  inputTokensEstimate?: number;
+  outputTokensEstimate?: number;
+  latencyMs?: number;
+  errorCode?: string | null;
+}
+
+export interface TaskPlanStep {
+  title: string;
+  description: string;
+  kind: "llm" | "tool" | "manual";
+  toolName?: string | null;
+  toolArgs?: Record<string, unknown> | null;
+  riskLevel: RiskLevel;
+  requiresApproval: boolean;
+}
