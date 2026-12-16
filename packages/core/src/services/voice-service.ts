@@ -1,69 +1,9 @@
 import { CletusError, ErrorCodes } from "../errors";
-import { newId, nowIso } from "../ids";
+import { nowIso } from "../ids";
 import type { GatewayActor } from "../llm/gateway";
-import { can } from "../permissions";
 import type { Store } from "../store";
-import { Permission, type Language, type VoiceAsset } from "../types";
+import { type Language, type VoiceAsset } from "../types";
 import { recordAudit } from "./audit-service";
-
-export const VOICE_CLONE_STATEMENT =
-  "I confirm that this audio sample is my own voice, that I own it, and that I consent to Cletus storing it privately for owner-only voice generation. I will not use it for deception or impersonation.";
-
-/** Voice cloning is owner-only, requires explicit ownership confirmation and is private to the owner. */
-export async function createVoiceAsset(
-  store: Store,
-  actor: GatewayActor,
-  input: {
-    name: string;
-    language?: Language;
-    purpose?: string;
-    storagePath: string;
-    mime: string;
-    durationSeconds?: number | null;
-    ownershipConfirmed: boolean;
-    consentName: string;
-    provider?: string | null;
-  },
-): Promise<VoiceAsset> {
-  if (actor.role !== "owner" || !can(actor, Permission.VOICE_CLONE)) {
-    throw new CletusError(ErrorCodes.FORBIDDEN, "Voice cloning is available to the workspace owner only", 403);
-  }
-  if (!input.ownershipConfirmed) {
-    throw new CletusError(ErrorCodes.VALIDATION, "Explicit confirmation that the sample is your own voice is required");
-  }
-  if (!input.consentName?.trim()) throw new CletusError(ErrorCodes.VALIDATION, "Name confirming consent is required");
-  if (!input.name?.trim()) throw new CletusError(ErrorCodes.VALIDATION, "Asset name is required");
-  const ts = nowIso();
-  const asset: VoiceAsset = {
-    id: newId("vce"),
-    workspaceId: actor.workspaceId,
-    ownerId: actor.id,
-    createdAt: ts,
-    updatedAt: ts,
-    deletedAt: null,
-    name: input.name.trim().slice(0, 120),
-    language: input.language === "es" ? "es" : "en",
-    purpose: (input.purpose || "owner voice for TTS").slice(0, 200),
-    storagePath: input.storagePath,
-    mime: input.mime,
-    durationSeconds: input.durationSeconds ?? null,
-    ownershipConfirmed: true,
-    consentRecord: { confirmedByName: input.consentName.trim(), confirmedAt: ts, statement: VOICE_CLONE_STATEMENT },
-    provider: input.provider ?? null,
-    status: "approved",
-  };
-  await store.insert("voice_assets", asset);
-  await recordAudit(store, {
-    workspaceId: actor.workspaceId,
-    actorId: actor.id,
-    action: "voice.asset_created",
-    targetType: "voice_asset",
-    targetId: asset.id,
-    outcome: "success",
-    detail: { language: asset.language, consent: true },
-  });
-  return asset;
-}
 
 /** Voice assets are owner-only: even other workspace members cannot list or read them. */
 export async function listVoiceAssets(store: Store, actor: GatewayActor): Promise<VoiceAsset[]> {

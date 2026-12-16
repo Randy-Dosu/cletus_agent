@@ -1,19 +1,9 @@
 "use client";
 import "./voice.css";
-import { Mic, Send, ShieldCheck, Trash2, Upload, Volume2 } from "lucide-react";
+import { Mic, Send, Volume2 } from "lucide-react";
 import { pageLabel } from "@/lib/page-labels";
-import { uiLabel } from "@/lib/ui-labels";
 import { usePrefs } from "@/components/Prefs";
-import { useCallback, useEffect, useRef, useState } from "react";
-
-interface VoiceAsset {
-  id: string;
-  name: string;
-  language: string;
-  status: string;
-  createdAt: string;
-  consentRecord?: { confirmedByName: string; confirmedAt: string };
-}
+import { useEffect, useRef, useState } from "react";
 
 // Minimal typings for browser SpeechRecognition (processing depends on the browser).
 type SpeechRecognitionLike = {
@@ -36,29 +26,13 @@ export default function VoicePage() {
   const [supported, setSupported] = useState(true);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
 
-  const [assets, setAssets] = useState<VoiceAsset[] | null>(null);
-  const [statement, setStatement] = useState("");
-  const [assetName, setAssetName] = useState("My voice");
-  const [consentName, setConsentName] = useState("");
-  const [ownership, setOwnership] = useState(false);
-  const [sample, setSample] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const loadAssets = useCallback(async () => {
-    const res = await fetch("/api/voice-assets");
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      setAssets(data.assets);
-      setStatement(data.statement);
-    }
-  }, []);
-
   useEffect(() => {
-    loadAssets();
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
     if (!w.SpeechRecognition && !w.webkitSpeechRecognition) setSupported(false);
-  }, [loadAssets]);
+  }, []);
 
   function startRecording() {
     setError(null);
@@ -128,41 +102,6 @@ export default function VoicePage() {
     setNotice(data.status === "approval_required" ? "Sent — sensitive content paused for approval in Approvals." : "Sent to assistant. Open the Assistant page to see the reply.");
   }
 
-  async function uploadSample(e: React.FormEvent) {
-    e.preventDefault();
-    if (!sample || !ownership) {
-      setError(t("voice.sampleRequired"));
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    const fd = new FormData();
-    fd.append("audio", sample);
-    fd.append("name", assetName);
-    fd.append("language", language);
-    fd.append("ownershipConfirmed", String(ownership));
-    fd.append("consentName", consentName);
-    const res = await fetch("/api/voice-assets", { method: "POST", body: fd });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setError(data?.error?.message || pageLabel("Upload failed", lang));
-      return;
-    }
-    setNotice(pageLabel("Owner voice asset stored privately (owner-only).", lang));
-    setSample(null);
-    setConsentName("");
-    setOwnership(false);
-    loadAssets();
-  }
-
-  async function deleteAsset(id: string) {
-    if (!confirm(pageLabel("Delete this voice asset and its stored sample?", lang))) return;
-    await fetch(`/api/voice-assets/${id}`, { method: "DELETE" });
-    loadAssets();
-  }
-
   return (
     <div className="page voice-page">
       <div className="page-head voice-page-head">
@@ -207,51 +146,7 @@ export default function VoicePage() {
           <p className="voice-note">{t("voice.browserNote")}</p>
         </section>
 
-        <section className="card voice-panel" aria-labelledby="voice-assets-title">
-          <div className="voice-panel-head">
-            <span className="voice-panel-icon" aria-hidden="true"><ShieldCheck /></span>
-            <div>
-              <h2 id="voice-assets-title">{t("voice.samplesTitle")}</h2>
-              <p>{t("voice.samplesNote")}</p>
-            </div>
-          </div>
-          {!assets ? <p className="muted small">{pageLabel("Loading…", lang)}</p> : assets.length > 0 ? (
-            <ul className="voice-assets">
-              {assets.map((a) => (
-                <li className="voice-asset" key={a.id}>
-                  <div className="voice-asset-info">
-                    <strong>{a.name}</strong>
-                    <span className="voice-asset-meta">
-                      {a.language === "es" ? "Español" : a.language === "en" ? "English" : a.language}
-                      {a.consentRecord && <> · {pageLabel("Consent", lang)}: {a.consentRecord.confirmedByName} · {new Date(a.consentRecord.confirmedAt).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB")}</>}
-                    </span>
-                  </div>
-                  <div className="voice-asset-controls">
-                    <span className="badge badge-ok">{uiLabel(a.status, lang)}</span>
-                    <button type="button" className="btn btn-sm btn-soft-danger" onClick={() => deleteAsset(a.id)} aria-label={`${pageLabel("Delete", lang)} ${a.name}`}><Trash2 aria-hidden="true" />{pageLabel("Delete", lang)}</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted small voice-empty">{pageLabel("No voice assets yet.", lang)}</p>}
 
-          <form onSubmit={uploadSample} className="voice-upload-form">
-            <h3>{t("voice.sampleTitle")}</h3>
-            <div className="voice-upload-fields">
-              <div className="field"><label htmlFor="v-name">{pageLabel("Asset name", lang)}</label><input id="v-name" value={assetName} onChange={(e) => setAssetName(e.target.value)} required /></div>
-              <div className="field"><label htmlFor="v-consent">{t("voice.consentName")}</label><input id="v-consent" value={consentName} onChange={(e) => setConsentName(e.target.value)} required /></div>
-            </div>
-            <div className="field">
-              <label htmlFor="v-file">{t("voice.audioSample")}</label>
-              <input id="v-file" type="file" accept="audio/*" onChange={(e) => setSample(e.target.files?.[0] || null)} />
-            </div>
-            <label className="voice-consent">
-              <input type="checkbox" checked={ownership} onChange={(e) => setOwnership(e.target.checked)} />
-              <span>{lang === "es" ? t("voice.consentStatement") : statement || t("voice.consentStatement")}</span>
-            </label>
-            <button className="btn btn-primary voice-upload-button" disabled={busy || !ownership || !sample}><Upload aria-hidden="true" />{pageLabel("Upload owner voice sample", lang)}</button>
-          </form>
-        </section>
       </div>
     </div>
   );

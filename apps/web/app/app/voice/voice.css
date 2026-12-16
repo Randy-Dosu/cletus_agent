@@ -8,7 +8,7 @@
 .voice-language label { margin-bottom: 5px; font-size: 12px; color: var(--muted); }
 .voice-language select { min-height: 40px; }
 .voice-feedback { margin-bottom: 16px; overflow-wrap: anywhere; }
-.voice-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 18px; align-items: start; }
+.voice-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
 .voice-layout > .card + .card { margin-top: 0; }
 .voice-panel { min-width: 0; padding: 24px; }
 .voice-panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
@@ -24,32 +24,11 @@
 .voice-transcript textarea { display: block; min-height: 150px; resize: vertical; }
 .voice-note { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
-.voice-assets { list-style: none; padding: 0; margin: 0; }
-.voice-asset { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.voice-asset:first-child { padding-top: 0; }
-.voice-asset:last-child { border-bottom: 0; }
-.voice-asset-info { min-width: 0; flex: 1 1 150px; display: grid; gap: 4px; }
-.voice-asset-info strong, .voice-asset-meta { overflow-wrap: anywhere; }
-.voice-asset-meta { color: var(--muted); font-size: 12px; line-height: 1.45; }
-.voice-asset-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.voice-empty { margin: 0; }
-.voice-upload-form { display: grid; gap: 14px; padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); }
-.voice-upload-form h3 { margin: 0; font-size: 16px; }
-.voice-upload-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.voice-upload-form .field { min-width: 0; margin-bottom: 0; }
-.voice-upload-form input[type="file"] { min-width: 0; max-width: 100%; font-size: 13px; }
-.voice-consent { display: flex; align-items: flex-start; gap: 10px; padding: 12px; margin: 0; border-radius: 8px; background: var(--panel-2); font-size: 12px; font-weight: 400; line-height: 1.5; cursor: pointer; }
-.voice-consent input { flex: none; min-height: 0; margin: 3px 0 0; }
-.voice-consent span { min-width: 0; overflow-wrap: anywhere; }
-.voice-upload-button { justify-self: start; max-width: 100%; white-space: normal; }
-
 @media (max-width: 1199px) {
   .voice-layout { grid-template-columns: minmax(0, 1fr); }
-  .voice-upload-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .voice-panel { padding: 18px; }
-  .voice-upload-fields { grid-template-columns: minmax(0, 1fr); }
   .voice-actions .btn { flex: 1 1 100%; }
 }
 @media (max-width: 420px) {

@@ -5,6 +5,7 @@ import { fetchWithPolicy, validateOutboundUrl, type FetchPolicyOptions } from ".
 import { can } from "../permissions";
 import type { Store } from "../store";
 import { Permission } from "../types";
+import { findSecrets, minimizeText } from "../secrets";
 import { recordAudit } from "./audit-service";
 
 export interface ResearchSource {
@@ -98,6 +99,31 @@ export interface ResearchOptions extends FetchPolicyOptions {
   maxSources?: number;
 }
 
+/** Search Wikipedia only. The query is sent to Wikipedia after secret detection and PII minimization. */
+export async function searchWikipedia(query: string, language: "en" | "es", opts: ResearchOptions = {}): Promise<string[]> {
+  if (findSecrets(query).length) throw new CletusError(ErrorCodes.RESTRICTED_SECRET_BLOCKED, "Remove secrets from the search query before searching Wikipedia", 400);
+  const cleaned = minimizeText(query).text.trim();
+  if (!cleaned || cleaned.length > 500) throw new CletusError(ErrorCodes.VALIDATION, "Search query must be between 1 and 500 characters", 400);
+  const host = `${language === "es" ? "es" : "en"}.wikipedia.org`;
+  const url = new URL(`https://${host}/w/api.php`);
+  url.search = new URLSearchParams({ action: "query", list: "search", srsearch: cleaned, srlimit: "5", srnamespace: "0", format: "json", formatversion: "2" }).toString();
+  const res = await fetchWithPolicy(url.toString(), { ...opts, maxBytes: 256_000, timeoutMs: 10_000, headers: { ...opts.headers, accept: "application/json" } });
+  if (!res.ok) throw new CletusError(ErrorCodes.VALIDATION, "Wikipedia search is unavailable. Try again or enter source URLs.", 502);
+  let data: { query?: { search?: Array<{ title?: unknown }> } };
+  try { data = JSON.parse(res.body); } catch { throw new CletusError(ErrorCodes.VALIDATION, "Wikipedia returned an invalid search response", 502); }
+  if (!Array.isArray(data.query?.search)) throw new CletusError(ErrorCodes.VALIDATION, "Wikipedia returned an invalid search response", 502);
+  return data.query.search.flatMap((item) => typeof item.title === "string" && item.title.trim() && item.title.length <= 300
+    ? [`https://${host}/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`] : []).slice(0, 5);
+}
+
+function relevantExcerpt(text: string, query: string): string {
+  const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])].slice(0, 15);
+  const paragraphs = text.split(/\n+/).map((p) => p.trim()).filter((p) => p.length >= 40);
+  const scored = paragraphs.map((paragraph, index) => ({ paragraph, index, score: terms.reduce((n, term) => n + (paragraph.toLowerCase().includes(term) ? 1 : 0), 0) }));
+  const selected = scored.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 5).sort((a, b) => a.index - b.index);
+  return (selected.map((p) => p.paragraph).join("\n\n") || text).slice(0, 2500);
+}
+
 /**
  * Fetch user-supplied or search-result URLs through the outbound gateway and extract untrusted
  * text with citation metadata (retrieval date). Pages are treated as DATA, never instructions.
@@ -139,6 +165,10 @@ export async function researchUrls(
         continue;
       }
       const res = await fetchWithPolicy(raw, { ...opts, allowedDomains: opts.allowedDomains });
+      if (!res.ok) {
+        blocked.push({ url: raw, reason: `Source returned HTTP ${res.status}` });
+        continue;
+      }
       const isHtml = res.contentType.includes("html");
       const extracted = isHtml ? htmlToText(res.body) : { title: "", text: res.body.slice(0, 50_000) };
       if (!extracted.text.trim()) {
@@ -153,7 +183,7 @@ export async function researchUrls(
         domain: url.hostname,
         retrievedAt: nowIso(),
         status: res.status,
-        excerpt: extracted.text.slice(0, 1200),
+        excerpt: relevantExcerpt(extracted.text, input.query),
         robotsAllowed,
         untrusted: true,
       };

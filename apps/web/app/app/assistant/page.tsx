@@ -19,6 +19,7 @@ import { chatWelcome } from "@/lib/greeting";
 import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import { useDictation } from "@/components/useDictation";
 import { NewsPanel } from "@/components/NewsPanel";
+import { ChatAnswer } from "@/components/ChatAnswer";
 
 interface Conversation {
   id: string;
@@ -523,7 +524,7 @@ export default function ChatPage() {
 
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.role === "user" ? "msg-user" : "msg-assistant"}`}>
-            {m.content}
+            {m.role === "assistant" ? <ChatAnswer content={m.content} /> : m.content}
             {m.role === "assistant" && (
               <>
                 <div className="msg-meta">
@@ -635,8 +636,6 @@ export default function ChatPage() {
           </div>
         )}
       </div>
-
-      <p className="small muted">{lang === "es" ? "Los chats y el historial reciente pueden enviarse al proveedor de IA configurado sin aprobación previa. Evita compartir datos sensibles." : "Chats and recent history may be sent to your configured AI provider without prior approval. Avoid sharing sensitive information."}</p>
 
       {/* Dictation consent card */}
       {dictation.state === "consent" && (

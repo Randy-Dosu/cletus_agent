@@ -150,15 +150,15 @@ export function VoiceTab() {
         </div>
         <p className="tiny muted" style={{ marginBottom: 0 }}>
           {lang === "es"
-            ? "Cletus no guarda audio sin procesar. Las grabaciones guardadas solo existen si las subes como muestra de voz del propietario."
-            : "Cletus does not store raw audio. Saved recordings exist only when you upload an owner voice sample."}
+            ? "El dictado usa el servicio de voz del navegador. Las muestras anteriores se pueden eliminar abajo."
+            : "Dictation uses your browser’s speech service. Previously saved samples can be deleted below."}
         </p>
         <p className="tiny" style={{ marginTop: 6, marginBottom: 0 }}>
-          <Link href="/app/voice">{lang === "es" ? "Abrir la página de voz (muestra de voz del propietario)" : "Open the Voice page (owner voice sample)"}</Link>
+          <Link href="/app/voice">{lang === "es" ? "Abrir la página de voz" : "Open the Voice page"}</Link>
         </p>
       </section>
 
-      <section className="card">
+      {assets && assets.length > 0 && <section className="card">
         <h3>{t("settings.voiceRecordingsTitle")}</h3>
         <p className="muted small">{t("settings.voiceRecordingsSub")}</p>
         {!assets ? (
@@ -177,7 +177,7 @@ export function VoiceTab() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

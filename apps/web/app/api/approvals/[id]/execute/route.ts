@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import {
   recordAudit,
+  can,
   consumeApproval,
   type UserProfile,
   listMessages,
   Permission,
   resumeAfterApproval,
   runTask,
+  runGateway,
+  type LlmMessage,
   getActorForUser,
   type Approval,
   type Task,
@@ -50,6 +53,19 @@ export const POST = withApi(async (_req, _ctx, params) => {
       provider: out.provider,
       model: out.model,
     });
+  }
+
+  if (approval.kind === "llm_call" && approval.purpose === "research.summarize") {
+    if (approval.requesterId !== actor.id || !can(actor, Permission.RESEARCH)) {
+      return NextResponse.json({ error: { code: "forbidden", message: "Only the research requester can execute this approved summary" } }, { status: 403 });
+    }
+    const messages = approval.payload.messages;
+    if (!Array.isArray(messages) || !messages.every((m) => m && typeof m === "object" && ["system", "user", "assistant"].includes(m.role) && typeof m.content === "string")) {
+      return NextResponse.json({ error: { code: "validation_error", message: "Invalid research approval payload" } }, { status: 400 });
+    }
+    const result = await runGateway(store, { actor, purpose: "research.summarize", provider: approval.provider, model: approval.model, messages: messages as LlmMessage[], sourceClassification: "sensitive", approvalId: approval.id });
+    if (!result.ok) return NextResponse.json({ error: { code: "approval_required", message: "Approval is no longer valid; run the research again." } }, { status: 409 });
+    return NextResponse.json({ ok: true, kind: "research", answer: result.response.content });
   }
 
   if (approval.taskId) {

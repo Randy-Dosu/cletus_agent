@@ -448,7 +448,7 @@ export const STRINGS = {
   "settings.voiceProviderTitle": { en: "Speech provider", es: "Proveedor de voz" },
   "settings.voiceProviderSub": { en: "Dictation uses your browser's speech service. Cletus does not store raw audio.", es: "El dictado usa el servicio de voz de tu navegador. Cletus no guarda audio sin procesar." },
   "settings.voiceRecordingsTitle": { en: "Saved recordings", es: "Grabaciones guardadas" },
-  "settings.voiceRecordingsSub": { en: "Voice samples are kept privately for 30 days and can be deleted at any time.", es: "Las muestras de voz se guardan en privado 30 días y se pueden eliminar en cualquier momento." },
+  "settings.voiceRecordingsSub": { en: "Previously saved voice samples can be deleted here.", es: "Las muestras de voz guardadas anteriormente se pueden eliminar aquí." },
   "settings.membersBeta": { en: "Trusted users can join shared projects. Private data stays private.", es: "Los usuarios de confianza pueden unirse a proyectos compartidos. Los datos privados siguen siendo privados." },
 
   // Alerts
