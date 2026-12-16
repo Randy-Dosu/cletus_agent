@@ -18,6 +18,8 @@ describe("chat response guidance", () => {
     const result = await sendMessage(store, actor, conversation.id, { content: "Hello there" }, { env: { LLM_ALLOWED_PROVIDERS: "openai" }, providers: new Map([["openai", provider]]) });
     expect(result.assistantMessage?.content).toBe("A clear answer");
     expect(system).toContain(expected);
+    expect(system).toContain(language === "es" ? "ejemplos concretos o situaciones prácticas" : "concrete examples or practical scenarios");
+    expect(system).toContain(language === "es" ? "ejemplos hipotéticos" : "hypothetical examples");
     expect(system).toContain(language === "es" ? "Nunca pidas" : "Never request");
   });
 });
