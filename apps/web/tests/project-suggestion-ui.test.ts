@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import React, { act, useCallback, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChatAnswer } from "../components/ChatAnswer";
+import { ProjectSandbox, type ProjectSuggestion, type ProjectTarget } from "../components/ProjectSandbox";
+
+function Harness() {
+  const [target, setTarget] = useState<ProjectTarget | null>(null);
+  const [suggestion, setSuggestion] = useState<ProjectSuggestion | null>(null);
+  const clear = useCallback(() => setSuggestion(null), []);
+  return React.createElement(React.Fragment, null,
+    React.createElement(ChatAnswer, { content: "```js\nconst x = 2;\n```", targetPath: target?.path, onSuggest: target ? (text) => setSuggestion({ target, text }) : undefined }),
+    React.createElement(ProjectSandbox, { lang: "en", onAsk: () => {}, onTargetChange: setTarget, suggestion, clearSuggestion: clear }));
+}
+let host: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+const calls: { test?: string; content?: string }[] = [];
+async function click(name: string) {
+  const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes(name));
+  if (!button) throw new Error(`Button not found: ${name}`);
+  await act(async () => { button.click(); });
+}
+beforeEach(async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  calls.length = 0;
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, options?: RequestInit) => {
+    if (!options) return { ok: true, json: async () => ({ files: [{ id: "fil_1", filename: "project.zip", kind: "archive", mime: "application/zip", scanStatus: "quarantined" }] }) };
+    const payload = JSON.parse(options.body as string); calls.push(payload);
+    return { ok: true, json: async () => payload.test === "read" ? { phase: "inspect", output: "const x = 1;\n", exitCode: 0, truncated: false } : { phase: "edit", output: "ready", exitCode: 0, truncated: false, archive: "UEsDBA==" } };
+  }));
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+  await act(async () => root.render(React.createElement(Harness)));
+});
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+describe("AI project edits", () => {
+  it("requires an explicit preview and editor confirmation before creating a ZIP", async () => {
+    expect(host.textContent).not.toContain("Preview as replacement");
+    await click("Coding project");
+    const path = host.querySelector("#coding-project-path") as HTMLInputElement;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(path, "src/app.js"); path.dispatchEvent(new Event("input", { bubbles: true })); });
+    await click("Read file");
+    expect((host.querySelector("#coding-project-edit") as HTMLTextAreaElement).value).toBe("const x = 1;\n");
+    await click("Preview as replacement");
+    expect(host.textContent).toContain("Review complete replacement");
+    expect((host.querySelector("#coding-project-edit") as HTMLTextAreaElement).value).toBe("const x = 1;\n");
+    expect(calls.filter((call) => call.test === "edit")).toHaveLength(0);
+    await click("Use replacement in editor");
+    expect((host.querySelector("#coding-project-edit") as HTMLTextAreaElement).value).toBe("const x = 2;\n");
+    expect(calls.filter((call) => call.test === "edit")).toHaveLength(0);
+    await click("Create edited ZIP");
+    expect(calls.at(-1)).toMatchObject({ test: "edit", content: "const x = 2;\n", filePath: "src/app.js", fileId: "fil_1" });
+    expect(host.textContent).toContain("Download edited ZIP");
+  });
+  it("drops a pending suggestion if the target path changes", async () => {
+    await click("Coding project");
+    const path = host.querySelector("#coding-project-path") as HTMLInputElement;
+    const setPath = async (value: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(path, value); path.dispatchEvent(new Event("input", { bubbles: true })); });
+    await setPath("a.js"); await click("Read file"); await click("Preview as replacement");
+    expect(host.textContent).toContain("Review complete replacement");
+    await setPath("b.js");
+    expect(host.textContent).not.toContain("Review complete replacement");
+    expect(host.textContent).not.toContain("Preview as replacement");
+    expect(calls.filter((call) => call.test === "edit")).toHaveLength(0);
+  });
+});

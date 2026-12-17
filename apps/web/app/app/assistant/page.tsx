@@ -21,7 +21,7 @@ import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCar
 import { useDictation } from "@/components/useDictation";
 import { NewsPanel } from "@/components/NewsPanel";
 import { ChatAnswer } from "@/components/ChatAnswer";
-import { ProjectSandbox } from "@/components/ProjectSandbox";
+import { ProjectSandbox, type ProjectTarget, type ProjectSuggestion } from "@/components/ProjectSandbox";
 
 interface Conversation {
   id: string;
@@ -80,6 +80,9 @@ export default function ChatPage() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [projectTarget, setProjectTarget] = useState<ProjectTarget | null>(null);
+  const [projectSuggestion, setProjectSuggestion] = useState<ProjectSuggestion | null>(null);
+  const clearProjectSuggestion = useCallback(() => setProjectSuggestion(null), []);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [pendingApproval, setPendingApproval] = useState<PendingApprovalView | null>(null);
@@ -533,7 +536,7 @@ export default function ChatPage() {
 
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.role === "user" ? "msg-user" : "msg-assistant"}`}>
-            {m.role === "assistant" ? <ChatAnswer content={m.content} /> : m.content}
+            {m.role === "assistant" ? <ChatAnswer content={m.content} targetPath={projectTarget?.path} onSuggest={projectTarget ? (text) => { setProjectSuggestion({ target: projectTarget, text }); } : undefined} /> : m.content}
             {m.role === "assistant" && (
               <>
                 <div className="msg-meta">
@@ -752,7 +755,7 @@ export default function ChatPage() {
         <strong>{image.name}</strong> · {lang === "es" ? "La imagen se enviará al proveedor de IA; no se guarda para mensajes posteriores. La detección de secretos no analiza imágenes; no incluyas datos privados ni secretos." : "The image will be sent to your AI provider and is not retained for follow-up messages. Secret detection does not scan images; do not include private information or secrets."}
         <button type="button" className="btn-link" onClick={() => setImage(null)} disabled={busy} style={{ marginLeft: 8 }}>{lang === "es" ? "Quitar" : "Remove"}</button>
       </div>}
-      <ProjectSandbox lang={lang} onAsk={(text) => { setInput(text); composerRef.current?.focus(); }} />
+      <ProjectSandbox lang={lang} onTargetChange={setProjectTarget} suggestion={projectSuggestion} clearSuggestion={clearProjectSuggestion} onAsk={(text) => { setInput(text); composerRef.current?.focus(); }} />
       <form className="composer" onSubmit={send}>
         <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => {
           const file = event.currentTarget.files?.[0];

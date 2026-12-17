@@ -3,7 +3,7 @@ import { isValidElement, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-function CodeBlock({ children }: { children: ReactNode }) {
+function CodeBlock({ children, onSuggest, targetPath }: { children: ReactNode; onSuggest?: (text: string) => void; targetPath?: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [runBusy, setRunBusy] = useState(false);
   const [runResult, setRunResult] = useState<{ output?: string; exitCode?: number | null; truncated?: boolean; error?: string } | null>(null);
@@ -35,6 +35,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
         {status === "copied" ? "Copied" : status === "failed" ? "Copy unavailable" : "Copy code"}
       </button>
       <pre ref={setElement}>{children}</pre>
+      {onSuggest && targetPath && !/\blanguage-(?:diff|patch)\b/i.test(className) && <button type="button" className="btn btn-sm" onClick={() => { if (element) onSuggest(element.textContent || ""); }}>Preview as replacement for {targetPath}</button>}
       {lang && <div className="small" style={{ marginBottom: 12 }}>
         <button type="button" className="btn btn-sm" onClick={run} disabled={runBusy}>{runBusy ? "Running…" : "Run in sandbox"}</button>
         <span className="muted" style={{ marginLeft: 8 }}>Disposable {lang} sandbox; no network or project files.</span>
@@ -50,10 +51,10 @@ function CodeBlock({ children }: { children: ReactNode }) {
 }
 
 /** Render model output as untrusted Markdown: no raw HTML or remote images. */
-export function ChatAnswer({ content }: { content: string }) {
+export function ChatAnswer({ content, onSuggest, targetPath }: { content: string; onSuggest?: (text: string) => void; targetPath?: string }) {
   return (
     <div className="chat-answer">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} components={{ pre: ({ children }) => <CodeBlock>{children}</CodeBlock> }}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]} components={{ pre: ({ children }) => <CodeBlock onSuggest={onSuggest} targetPath={targetPath}>{children}</CodeBlock> }}>
         {content}
       </ReactMarkdown>
     </div>
