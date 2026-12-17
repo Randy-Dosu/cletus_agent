@@ -6,6 +6,7 @@ import { validateSuggestedReplacement } from "@/lib/project-suggestion";
 export interface ProjectTarget { id: string; path: string; revision: string }
 export interface ProjectSuggestion { target: ProjectTarget; text: string }
 
+interface GithubRepo { fullName: string; private: boolean; defaultBranch: string }
 interface ProjectFile { id: string; filename: string; kind: string; mime: string; scanStatus: string; size: number }
 interface TestResult { phase: "extract" | "test" | "inspect" | "edit"; output: string; exitCode: number | null; truncated: boolean; archive?: string }
 
@@ -13,6 +14,9 @@ interface TestResult { phase: "extract" | "test" | "inspect" | "edit"; output: s
 export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearSuggestion }: { lang: "en" | "es"; onAsk: (text: string) => void; onTargetChange: (target: ProjectTarget | null) => void; suggestion: ProjectSuggestion | null; clearSuggestion: () => void }) {
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<ProjectFile[]>([]);
+  const [repos, setRepos] = useState<GithubRepo[]>([]);
+  const [repo, setRepo] = useState("");
+  const [imported, setImported] = useState<{ repo: string; commit: string } | null>(null);
   const [fileId, setFileId] = useState("");
   const [test, setTest] = useState("node-test");
   const [filePath, setFilePath] = useState("");
@@ -41,6 +45,28 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
   async function toggle() {
     const next = !open; setOpen(next); setError("");
     if (next) try { await load(); } catch (e) { setError(e instanceof Error ? e.message : "Could not load projects"); }
+  }
+  async function loadRepos() {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/coding-github");
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body?.error?.message || "Could not load GitHub repositories");
+      setRepos(body.repos || []);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load GitHub repositories"); }
+    finally { setBusy(false); }
+  }
+  async function importRepo() {
+    if (busy || !repo.trim()) return;
+    setBusy(true); setError(""); setResult(null); setImported(null);
+    try {
+      const response = await fetch("/api/coding-github", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo: repo.trim() }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.file?.id) throw new Error(body?.error?.message || "Could not import repository");
+      setLoadedFile(null); clearSuggestion(); await load(body.file.id);
+      setImported({ repo: body.repo, commit: body.commit });
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not import repository"); }
+    finally { setBusy(false); }
   }
   async function upload(file: File) {
     if (!file.name.toLowerCase().endsWith(".zip") || file.size <= 0 || file.size > 3 * 1024 * 1024) { setError(es ? "Elige un ZIP de hasta 3 MB." : "Choose a ZIP up to 3 MB."); return; }
@@ -87,6 +113,19 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => inputRef.current?.click()}>{es ? "Subir ZIP" : "Upload ZIP"}</button>
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void load().catch((e) => setError(e.message))}>{es ? "Actualizar" : "Refresh"}</button>
         <Link href="/app/files">{es ? "Archivos" : "Files"}</Link>
+      </div>
+      <div className="card" style={{ marginTop: 8 }}>
+        <strong>GitHub</strong> · <Link href="/app/integrations">{es ? "Conectar o administrar GitHub" : "Connect or manage GitHub"}</Link>
+        <p className="muted tiny">{es ? "Importa una instantánea de la rama predeterminada (ZIP de hasta 3 MB). No se envían cambios al repositorio; descarga el ZIP editado." : "Import a snapshot of the default branch (ZIP up to 3 MB). No changes are pushed to GitHub; download the edited ZIP."}</p>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void loadRepos()}>{es ? "Cargar repositorios" : "Load repositories"}</button>
+        {repos.length > 0 && <select aria-label={es ? "Repositorios de GitHub" : "GitHub repositories"} value={repos.some((item) => item.fullName === repo) ? repo : ""} disabled={busy} onChange={(e) => setRepo(e.target.value)}>
+          <option value="">{es ? "Elegir repositorio" : "Choose repository"}</option>
+          {repos.map((item) => <option key={item.fullName} value={item.fullName}>{item.fullName}{item.private ? " (private)" : ""}</option>)}
+        </select>}
+        <label htmlFor="coding-github-repo">{es ? "Repositorio (dueño/nombre)" : "Repository (owner/name)"}</label>
+        <input id="coding-github-repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repository" maxLength={201} disabled={busy} />
+        <button type="button" className="btn btn-sm" disabled={busy || !repo.trim()} onClick={() => void importRepo()}>{es ? "Importar instantánea" : "Import snapshot"}</button>
+        {imported && <p role="status">{es ? "Importado" : "Imported"}: {imported.repo} · {imported.commit.slice(0, 12)}</p>}
       </div>
       <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
         <label htmlFor="coding-project-file">{es ? "Proyecto" : "Project"}</label>

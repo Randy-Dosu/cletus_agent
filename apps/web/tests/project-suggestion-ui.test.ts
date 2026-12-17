@@ -25,8 +25,10 @@ beforeEach(async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   calls.length = 0;
   vi.stubGlobal("fetch", vi.fn(async (_url: string, options?: RequestInit) => {
+    if (!options && _url === "/api/coding-github") return { ok: true, json: async () => ({ repos: [{ fullName: "owner/repo", private: true, defaultBranch: "main" }] }) };
     if (!options) return { ok: true, json: async () => ({ files: [{ id: "fil_1", filename: "project.zip", kind: "archive", mime: "application/zip", scanStatus: "quarantined" }] }) };
     const payload = JSON.parse(options.body as string); calls.push(payload);
+    if (_url === "/api/coding-github") return { ok: true, json: async () => ({ file: { id: "fil_1" }, repo: "owner/repo", commit: "a".repeat(40) }) };
     return { ok: true, json: async () => payload.test === "read" ? { phase: "inspect", output: "const x = 1;\n", exitCode: 0, truncated: false } : { phase: "edit", output: "ready", exitCode: 0, truncated: false, archive: "UEsDBA==" } };
   }));
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
@@ -34,6 +36,15 @@ beforeEach(async () => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 describe("AI project edits", () => {
+  it("imports a selected GitHub repository as a project snapshot", async () => {
+    await click("Coding project"); await click("Load repositories");
+    const select = host.querySelector('[aria-label="GitHub repositories"]') as HTMLSelectElement;
+    await act(async () => { select.value = "owner/repo"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("Import snapshot");
+    expect(calls.at(-1)).toMatchObject({ repo: "owner/repo" });
+    expect(host.textContent).toContain("Imported: owner/repo");
+    expect((host.querySelector("#coding-project-file") as HTMLSelectElement).value).toBe("fil_1");
+  });
   it("requires an explicit preview and editor confirmation before creating a ZIP", async () => {
     expect(host.textContent).not.toContain("Preview as replacement");
     await click("Coding project");
