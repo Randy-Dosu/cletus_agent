@@ -71,7 +71,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   members: Users,
 };
 
-export const PRIMARY_HREFS = ["/app/assistant", "/app/tasks", "/app/approvals", "/app/activity", "/app/files", "/app/settings"];
+export const PRIMARY_HREFS = ["/app/assistant", "/app/tasks", "/app/approvals", "/app/prep", "/app/activity", "/app/files", "/app/settings"];
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/app/assistant") return pathname === "/app" || pathname === "/app/assistant" || pathname.startsWith("/app/assistant/");
@@ -190,7 +190,7 @@ export function AppNav({
       <aside className="sidebar" aria-label={lang === "es" ? "Navegación principal" : "Primary navigation"}>
         <div className="brand-row" title={workspaceName}>
           <BrandMark />
-          <span className="brand-name">Cletus</span>
+          <span className="brand-name">Cletus<span className="brand-tagline">A SPACE TO LEARN</span></span>
         </div>
 
         <nav className="nav-list" aria-label={lang === "es" ? "Destinos" : "Destinations"}>

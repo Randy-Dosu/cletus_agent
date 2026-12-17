@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight, BookOpen, Flame, GraduationCap, MessageCircle, Sparkles, Target } from "lucide-react";
 import { ChatAnswer } from "@/components/ChatAnswer";
 import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import "./prep.css";
@@ -10,11 +11,11 @@ type Summary = { files: { id: string; filename: string }[]; own: { id: string; t
 type Quiz = { id: string; title: string; shared: boolean; questions: { question: string; options: string[] }[] };
 type Review = { correct: number; total: number; review: { correct: boolean; answer: number; explanation: string }[] };
 type RequestData = { action: "generate"; fileId: string; mode: Mode; text: string; approvalId?: string };
-const modes: { id: Mode; title: string; desc: string }[] = [
-  { id: "lesson", title: "Build a lesson", desc: "Turn your material into a guided lesson." },
-  { id: "quiz", title: "Practice quiz", desc: "Test your understanding with questions." },
-  { id: "teach", title: "Teach Cletus", desc: "Explain a topic and get feedback." },
-  { id: "ask", title: "Ask your material", desc: "Ask a question grounded in your slides." },
+const modes: { id: Mode; title: string; desc: string; icon: typeof BookOpen }[] = [
+  { id: "lesson", icon: BookOpen, title: "Build a lesson", desc: "Turn your material into a guided lesson." },
+  { id: "quiz", icon: Sparkles, title: "Practice quiz", desc: "Test your understanding with questions." },
+  { id: "teach", icon: GraduationCap, title: "Teach Cletus", desc: "Explain a topic and get feedback." },
+  { id: "ask", icon: MessageCircle, title: "Ask your material", desc: "Ask a question grounded in your slides." },
 ];
 export default function PrepPage() {
   const [data, setData] = useState<Summary | null>(null);
@@ -77,15 +78,15 @@ export default function PrepPage() {
     <header className="prep-header"><span className="prep-eyebrow">LEARN WITH PURPOSE</span><h1>Cletus Prep</h1><p>by Rancle Technologies · Your space to learn, practise, and grow.</p></header>
     {error && <div className="banner banner-danger" role="alert">{error}</div>}
     <section className="prep-stats" aria-label="Study dashboard">
-      <div><strong>{data?.streak ?? "—"}</strong><span>day streak <small>(UTC)</small></span></div>
-      <div><strong>{data?.completed ?? "—"}</strong><span>quizzes completed</span></div>
-      <div><strong>{data?.average == null ? "—" : `${data.average}%`}</strong><span>average score</span></div>
+      <div><Flame aria-hidden="true" /><strong>{data?.streak ?? "—"}</strong><span>day streak <small>(UTC)</small></span></div>
+      <div><GraduationCap aria-hidden="true" /><strong>{data?.completed ?? "—"}</strong><span>quizzes completed</span></div>
+      <div><Target aria-hidden="true" /><strong>{data?.average == null ? "—" : `${data.average}%`}</strong><span>average score</span></div>
     </section>
     <div className="prep-grid"><main>
       <section className="card prep-section"><div className="prep-section-heading"><div><span className="prep-eyebrow">YOUR STUDY SPACE</span><h2>What are you learning?</h2></div><Link href="/app/files" className="btn">Upload &amp; process files</Link></div>
         <p className="muted">Upload and process a PDF, PowerPoint, document, or text in Files, then choose it here. Your original file is not shared with other learners.</p>
         <label htmlFor="prep-file">Study material</label><select id="prep-file" value={fileId} onChange={(e) => setFileId(e.target.value)} disabled={busy || !!approval}><option value="">Select a processed file</option>{data?.files.map((f) => <option key={f.id} value={f.id}>{f.filename}</option>)}</select>
-        <div className="prep-modes">{modes.map((m) => <button key={m.id} type="button" className={`prep-mode ${mode === m.id ? "selected" : ""}`} onClick={() => setMode(m.id)} aria-pressed={mode === m.id} disabled={busy || !!approval}><strong>{m.title}</strong><span>{m.desc}</span></button>)}</div>
+        <div className="prep-modes">{modes.map((m) => <button key={m.id} type="button" className={`prep-mode ${mode === m.id ? "selected" : ""}`} onClick={() => setMode(m.id)} aria-pressed={mode === m.id} disabled={busy || !!approval}><span className="prep-mode-icon"><m.icon size={19} aria-hidden="true" /></span><span className="prep-mode-copy"><strong>{m.title}</strong><span>{m.desc}</span></span><ArrowUpRight className="prep-mode-arrow" size={16} aria-hidden="true" /></button>)}</div>
         {(mode === "ask" || mode === "teach") && <div className="field"><label htmlFor="prep-text">{mode === "ask" ? "Your question" : "Explain what you learned"}</label><textarea id="prep-text" maxLength={4000} rows={4} value={text} onChange={(e) => setText(e.target.value)} disabled={busy || !!approval} /></div>}
         <p className="tiny muted">Study activities use up to the first 18,000 characters of your processed file. Content may be sent to your configured AI provider after any required approval. Check generated material against your sources.</p>
         <button type="button" className="btn btn-primary" disabled={busy || !!approval || !fileId || ((mode === "ask" || mode === "teach") && !text.trim())} onClick={() => generate({ action: "generate", fileId, mode, text })}>{busy ? "Working…" : modes.find((m) => m.id === mode)?.title}</button>

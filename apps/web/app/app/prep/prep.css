@@ -24,3 +24,25 @@
 .prep-list-row .btn-link { text-align: left; overflow-wrap: anywhere; } .prep-leaders { margin-top: 24px; }
 @media (max-width: 760px) { .prep-grid { grid-template-columns: 1fr; } .prep-header { padding: 24px; } .prep-stats > div { padding: 12px; } .prep-stats strong { font-size: 1.25rem; } }
 @media (max-width: 400px) { .prep-modes { grid-template-columns: 1fr; } }
+/* The study dashboard uses the same warm, editorial language as the rest of Cletus. */
+.prep-page { max-width: 1200px; padding-top: 6px; }
+.prep-header { position: relative; overflow: hidden; min-height: 210px; display: flex; flex-direction: column; justify-content: center; padding: 36px 42px; border-radius: 18px; background: #204f3c; }
+.prep-header::after { content: "✳"; position: absolute; right: 6%; top: -50px; color: #b8d6a6; opacity: .22; font-size: 260px; line-height: 1; pointer-events: none; }
+.prep-header h1 { font-family: var(--font-display); font-size: clamp(45px, 5vw, 65px); font-weight: 500; letter-spacing: -.05em; line-height: 1; margin: 15px 0 10px; }
+.prep-header p { font-size: 14px; color: #e3eee0; }
+.prep-eyebrow { color: var(--primary); font-size: 10px; letter-spacing: .14em; }
+.prep-header .prep-eyebrow { color: #c8e4bb; }
+.prep-stats { gap: 14px; margin-bottom: 18px; }
+.prep-stats > div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; position: relative; gap: 2px; }
+.prep-stats svg { position: absolute; right: 18px; top: 18px; padding: 7px; width: 36px; height: 36px; color: var(--primary); background: var(--primary-soft); border-radius: 10px; }
+.prep-stats strong { font-size: 1.75rem; letter-spacing: -.06em; }.prep-stats span { color: var(--muted); opacity: 1; font-size: .78rem; }
+.prep-grid { gap: 18px; }.prep-grid main,.prep-grid aside { gap: 18px; }.prep-grid .card + .card { margin-top: 0; }
+.prep-section { padding: 27px; }.prep-section h2 { font-size: 1.3rem; margin: 9px 0 10px; }.prep-section > p.muted { font-size: 14px; line-height: 1.6; }
+.prep-section-heading { margin-bottom: 8px; }.prep-section-heading .btn { font-size: 12px; }
+.prep-modes { gap: 10px; margin: 8px 0 20px; }
+.prep-mode { min-height: 90px; display: flex; align-items: flex-start; gap: 12px; padding: 15px; background: var(--panel); border-color: var(--line); border-radius: 12px; transition: border-color .15s, background-color .15s; }
+.prep-mode:hover { background: var(--panel-2); }.prep-mode.selected { border: 1px solid var(--primary); background: var(--primary-soft); padding: 15px; }
+.prep-mode-icon { width: 36px; height: 36px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.prep-mode.selected .prep-mode-icon { background: var(--panel); }.prep-mode-copy { display: grid; gap: 5px; }.prep-mode-copy strong { font-size: 13px; }.prep-mode-copy span { color: var(--muted); opacity: 1; font-size: 12px; line-height: 1.4; }.prep-mode-arrow { margin-left: auto; color: var(--muted); flex: none; }
+.prep-question { padding: 16px 0; }.prep-option { font-weight: 500; }.prep-list-row { padding: 14px 0; }.prep-list-row .btn-link { font-size: 13px; }
+@media (max-width: 760px) { .prep-header { min-height: 180px; padding: 27px; }.prep-header::after { font-size: 190px; right: -10px; }.prep-section { padding: 20px; }.prep-stats > div { padding: 15px 12px; }.prep-stats svg { position: static; margin-bottom: 5px; width: 30px; height: 30px; padding: 6px; }.prep-stats strong { font-size: 1.4rem; } }

@@ -21,13 +21,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/assistant", label: "Chat", icon: "chat" },
     { href: "/app/tasks", label: "Tasks", icon: "tasks" },
     { href: "/app/approvals", label: "Approvals", icon: "approvals", badge: pendingApprovals || undefined },
+    { href: "/app/prep", label: "Cletus Prep", icon: "library" },
     { href: "/app/activity", label: "Activity", icon: "activity" },
     { href: "/app/files", label: "Files", icon: "files" },
     { href: "/app/settings", label: "Settings", icon: "settings" },
   ];
 
   const tools: NavItem[] = [
-    { href: "/app/prep", label: "Cletus Prep", icon: "library" },
     { href: "/app/library", label: "Library", icon: "library" },
     { href: "/app/memory", label: "Memory", icon: "memory" },
     { href: "/app/projects", label: "Projects", icon: "projects" },

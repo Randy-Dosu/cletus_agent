@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@cletus/core": "*",
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "jszip": "^3.10.2",
     "lucide-react": "^1.92.0",
     "mammoth": "^1.13.1",
