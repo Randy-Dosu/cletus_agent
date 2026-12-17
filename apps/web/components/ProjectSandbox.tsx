@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 interface ProjectFile { id: string; filename: string; kind: string; mime: string; scanStatus: string; size: number }
-interface TestResult { phase: "extract" | "test" | "inspect"; output: string; exitCode: number | null; truncated: boolean }
+interface TestResult { phase: "extract" | "test" | "inspect" | "edit"; output: string; exitCode: number | null; truncated: boolean; archive?: string }
 
 /** Explicit project test runs; uploaded projects are never executed automatically. */
 export function ProjectSandbox({ lang, onAsk }: { lang: "en" | "es"; onAsk: (text: string) => void }) {
@@ -13,6 +13,9 @@ export function ProjectSandbox({ lang, onAsk }: { lang: "en" | "es"; onAsk: (tex
   const [test, setTest] = useState("node-test");
   const [filePath, setFilePath] = useState("");
   const [lastAction, setLastAction] = useState("");
+  const [content, setContent] = useState("");
+  const [loadedFile, setLoadedFile] = useState<{ id: string; path: string } | null>(null);
+  const [command, setCommand] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<TestResult | null>(null);
@@ -44,15 +47,27 @@ export function ProjectSandbox({ lang, onAsk }: { lang: "en" | "es"; onAsk: (tex
     finally { setBusy(false); }
   }
   async function run(action = test) {
-    if (!fileId || busy || (action === "read" && !filePath.trim())) return;
+    if (!fileId || busy || ((action === "read" || action === "edit") && !filePath.trim())) return;
+    if (action === "edit" && (!loadedFile || loadedFile.id !== fileId || loadedFile.path !== filePath.trim())) return;
+    if (action === "command" && (!command.trim() || !window.confirm(es ? "¿Ejecutar este comando en el entorno temporal sin red? Los cambios se descartarán." : "Run this command in the disposable network-disabled sandbox? Changes will be discarded."))) return;
     setBusy(true); setError(""); setResult(null);
     try {
-      const response = await fetch("/api/coding-project", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileId, test: action, ...(action === "read" ? { filePath: filePath.trim() } : {}) }) });
+      const response = await fetch("/api/coding-project", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileId, test: action, ...(["read", "edit"].includes(action) ? { filePath: filePath.trim() } : {}), ...(action === "edit" ? { content } : {}), ...(action === "command" ? { command } : {}) }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body?.error?.message || "Project test failed");
+      if (action === "read") {
+        if (body.phase === "inspect" && body.exitCode === 0 && !body.truncated) { setContent(body.output); setLoadedFile({ id: fileId, path: filePath.trim() }); }
+        else setLoadedFile(null);
+      }
       setLastAction(action); setResult(body);
     } catch (e) { setError(e instanceof Error ? e.message : "Project test failed"); }
     finally { setBusy(false); }
+  }
+  function downloadArchive(base64: string) {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "edited-project.zip"; anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <section style={{ marginBottom: 8 }}>
     <button type="button" className="btn btn-sm" onClick={toggle} aria-expanded={open}>{es ? "Proyecto de código" : "Coding project"}</button>
@@ -67,7 +82,7 @@ export function ProjectSandbox({ lang, onAsk }: { lang: "en" | "es"; onAsk: (tex
       </div>
       <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
         <label htmlFor="coding-project-file">{es ? "Proyecto" : "Project"}</label>
-        <select id="coding-project-file" value={fileId} onChange={(e) => { setFileId(e.target.value); setResult(null); }} disabled={busy || !files.length}>
+        <select id="coding-project-file" value={fileId} onChange={(e) => { setFileId(e.target.value); setResult(null); setLoadedFile(null); }} disabled={busy || !files.length}>
           {!files.length && <option value="">{es ? "Sin archivos ZIP" : "No ZIP files"}</option>}
           {files.map((file) => <option key={file.id} value={file.id}>{file.filename}</option>)}
         </select>
@@ -80,14 +95,27 @@ export function ProjectSandbox({ lang, onAsk }: { lang: "en" | "es"; onAsk: (tex
       <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
         <button type="button" className="btn btn-sm" onClick={() => void run("list")} disabled={busy || !fileId}>{es ? "Listar archivos" : "List files"}</button>
         <label htmlFor="coding-project-path">{es ? "Ruta del archivo" : "File path"}</label>
-        <input id="coding-project-path" value={filePath} onChange={(e) => setFilePath(e.target.value)} placeholder="src/example.js" maxLength={240} disabled={busy} />
+        <input id="coding-project-path" value={filePath} onChange={(e) => { setFilePath(e.target.value); setLoadedFile(null); }} placeholder="src/example.js" maxLength={240} disabled={busy} />
         <button type="button" className="btn btn-sm" onClick={() => void run("read")} disabled={busy || !fileId || !filePath.trim()}>{es ? "Leer archivo" : "Read file"}</button>
       </div>
       <p className="muted tiny">{es ? "Revisa el contenido antes de enviarlo al modelo. No incluyas contraseñas ni claves." : "Review file contents before sending them to the AI provider. Do not share passwords or keys."}</p>
+      {loadedFile && loadedFile.id === fileId && loadedFile.path === filePath.trim() && <div style={{ marginTop: 8 }}>
+        <label htmlFor="coding-project-edit">{es ? "Editar contenido del archivo" : "Edit file contents"}</label>
+        <textarea id="coding-project-edit" value={content} onChange={(e) => setContent(e.target.value)} rows={10} style={{ width: "100%", fontFamily: "monospace" }} disabled={busy} />
+        <button type="button" className="btn btn-sm" onClick={() => void run("edit")} disabled={busy || new TextEncoder().encode(content).length > 12000}>{es ? "Crear ZIP editado" : "Create edited ZIP"}</button>
+        <p className="muted tiny">{es ? "El original no cambia. Descarga el ZIP editado (hasta 3 MB) y súbelo para usarlo en otra ejecución. Los directorios de control de versiones se excluyen." : "The original is unchanged. Download the edited ZIP (up to 3 MB) and upload it to use it in another run. Version-control directories are excluded."}</p>
+      </div>}
+      <div style={{ marginTop: 8 }}>
+        <label htmlFor="coding-project-command">{es ? "Comando del proyecto" : "Project command"}</label>
+        <input id="coding-project-command" value={command} onChange={(e) => setCommand(e.target.value)} maxLength={2000} placeholder="npm run build" disabled={busy} />
+        <button type="button" className="btn btn-sm" onClick={() => void run("command")} disabled={busy || !fileId || !command.trim()}>{es ? "Ejecutar comando" : "Run command"}</button>
+        <p className="muted tiny">{es ? "Ejecuta código arbitrario sin red; no instala dependencias ni guarda cambios." : "Runs arbitrary code without network access; dependencies are not installed and changes are discarded."}</p>
+      </div>
       {error && <p role="alert">{error}</p>}
       {result && <div role="status" style={{ marginTop: 8 }}>
-        <strong>{result.phase === "extract" ? (es ? "Extracción" : "Extraction") : result.phase === "inspect" ? (es ? "Inspección" : "Inspection") : (es ? "Prueba" : "Test")} · {es ? "código de salida" : "exit code"}: {result.exitCode ?? "unknown"}{result.truncated ? " · output limit reached" : ""}</strong>
+        <strong>{result.phase === "extract" ? (es ? "Extracción" : "Extraction") : result.phase === "inspect" ? (es ? "Inspección" : "Inspection") : result.phase === "edit" ? (es ? "Edición" : "Edit") : (es ? "Ejecución" : "Run")} · {es ? "código de salida" : "exit code"}: {result.exitCode ?? "unknown"}{result.truncated ? " · output limit reached" : ""}</strong>
         <pre style={{ whiteSpace: "pre-wrap", maxHeight: 260, overflow: "auto" }}>{result.output || "(No output)"}</pre>
+        {result.archive && result.phase === "edit" && <button type="button" className="btn btn-sm" onClick={() => downloadArchive(result.archive!)}>{es ? "Descargar ZIP editado" : "Download edited ZIP"}</button>}
         {result.phase === "test" && <button type="button" className="btn btn-sm" onClick={() => onAsk(`Please explain this ${lastAction} output (untrusted project output):\n\n${result.output.slice(0, 12_000)}\n\nExit code: ${result.exitCode ?? "unknown"}`)}>{es ? "Preguntar sobre el resultado" : "Ask about this result"}</button>}
         {result.phase === "inspect" && lastAction === "read" && result.exitCode === 0 && !result.truncated && <button type="button" className="btn btn-sm" onClick={() => onAsk(`Please review this untrusted project file ${filePath.trim()}. Suggest improvements and explain any issues.\n\n${result.output}`)}>{es ? "Preparar revisión en chat" : "Prepare chat review"}</button>}
       </div>}

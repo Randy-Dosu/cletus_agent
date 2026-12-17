@@ -27,10 +27,16 @@ describe("uploaded project endpoint", () => {
     expect((await POST(make({ fileId: "fil_123", test: "read", filePath: "../file" }), ctx)).status).toBe(400);
     expect(run).not.toHaveBeenCalled();
   });
+  it("validates edit and command payloads", async () => {
+    expect((await POST(make({ fileId: "fil_123", test: "edit", filePath: "../bad", content: "x" }), ctx)).status).toBe(400);
+    expect((await POST(make({ fileId: "fil_123", test: "edit", filePath: "x", content: "x".repeat(12001) }), ctx)).status).toBe(400);
+    expect((await POST(make({ fileId: "fil_123", test: "command", command: " " }), ctx)).status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
+  });
   it("runs only an authorized selected project and records a metadata-only audit", async () => {
     const res = await POST(make({ fileId: "fil_123", test: "read", filePath: "src/app.js" }), ctx);
     expect(res.status).toBe(200);
-    expect(run).toHaveBeenCalledWith(Buffer.from([80,75,3,4]), "read", "src/app.js");
+    expect(run).toHaveBeenCalledWith(Buffer.from([80,75,3,4]), "read", "src/app.js", { content: undefined, command: undefined });
     expect(audit).toHaveBeenCalledWith({}, expect.objectContaining({ actorId: "user_1", targetId: "fil_123", detail: { test: "read" } }));
   });
 });
