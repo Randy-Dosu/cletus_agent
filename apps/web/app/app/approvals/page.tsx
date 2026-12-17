@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Clock, Hourglass, X } from "lucide-react";
+import { Check, Clock, Hourglass, ShieldCheck, X } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
 import { approvalRetention, approvalTitle, approvalWhat, minutesUntil } from "@/lib/format";
 
@@ -35,17 +35,17 @@ export default function ApprovalsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
-  const [showExact, setShowExact] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const detailRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/approvals");
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
+    try {
+      const res = await fetch("/api/approvals");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || "Could not load approvals");
       setApprovals(data.approvals || []);
-    } else {
-      setError(data?.error?.message || "Could not load approvals");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load approvals");
     }
   }, []);
 
@@ -118,9 +118,13 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page approvals-page">
       <div className="page-head">
-        <h1 className="page-title">{t("approvals.title")}</h1>
+        <div>
+          <div className="phase">{lang === "es" ? "TU CONTROL" : "YOUR CONTROL"}</div>
+          <h1 className="page-title">{t("approvals.title")}</h1>
+          <p className="page-sub">{lang === "es" ? "Revisa las acciones que necesitan tu confirmación." : "Review actions that need your confirmation."}</p>
+        </div>
         <div className="page-head-meta">
           <span>{t("approvals.sortedByExpiry")}</span>
           <button type="button" className="btn btn-sm" onClick={load}>{t("common.refresh")}</button>
@@ -133,18 +137,20 @@ export default function ApprovalsPage() {
       {!approvals ? (
         <p className="muted">{t("common.loading")}</p>
       ) : pending.length === 0 ? (
-        <div className="card">
-          <p style={{ fontWeight: 700, marginBottom: 4 }}>{t("approvals.noneWaiting")}</p>
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            {lang === "es"
-              ? "Cuando algo privado necesite salir, aparecerá aquí con el texto exacto que se enviaría."
-              : "When something private needs to leave, it will appear here with the exact text that would be sent."}
-          </p>
+        <div className="card approvals-empty">
+          <span className="approvals-empty-icon"><ShieldCheck aria-hidden="true" /></span>
+          <div>
+            <h2>{t("approvals.noneWaiting")}</h2>
+            <p className="muted small">{lang === "es"
+              ? "Las acciones externas que necesiten tu confirmación aparecerán aquí."
+              : "External actions that need your confirmation will appear here."}</p>
+          </div>
         </div>
       ) : (
         <div className="approvals-grid">
-          <div>
-            <div className="approval-list" role="listbox" aria-label={t("approvals.title")}>
+          <div className="approvals-queue">
+            <div className="approvals-queue-heading"><h2>{lang === "es" ? "Pendientes" : "Waiting for you"}</h2><span>{pending.length}</span></div>
+            <div className="approval-list" aria-label={t("approvals.title")}>
               {pending.map((a) => {
                 const isSel = a.id === selectedId;
                 const expired = Date.parse(a.expiresAt) <= now;
@@ -152,8 +158,7 @@ export default function ApprovalsPage() {
                   <button
                     key={a.id}
                     type="button"
-                    role="option"
-                    aria-selected={isSel}
+                    aria-pressed={isSel}
                     className={`approval-item${isSel ? " selected" : ""}`}
                     onClick={() => { setSelectedId(a.id); setResult(null); setError(null); detailRef.current?.focus(); }}
                   >
@@ -172,11 +177,11 @@ export default function ApprovalsPage() {
           <div tabIndex={-1} ref={detailRef} style={{ outline: "none" }}>
             {selected ? (
               <section className="approval-detail-panel" aria-label={t("approvals.exactTitle")}>
-                <h2>{selected.purpose.startsWith("external.") ? (lang === "es" ? "Exactamente lo que se hará" : "Exactly what will happen") : t("approvals.exactTitle")}</h2>
-                <div className="approval-quote" aria-label={t("approvals.exactTitle")}>
+                <h2>{lang === "es" ? "Vista previa de la solicitud" : "Request preview"}</h2>
+                <p className="tiny muted">{lang === "es" ? "Vista previa resumida; parte de la información personal puede estar ocultada." : "Summarized preview; some personal information may be redacted."}</p>
+                <div className="approval-quote" aria-label={lang === "es" ? "Vista previa de la solicitud" : "Request preview"}>
                   {selected.dataSummary.minimizedPreview || "—"}
                 </div>
-                {showExact ? null : <p className="tiny muted">{(selected.dataSummary.minimizedPreview || "").slice(0, 80)}…</p>}
                 <dl className="approval-rows">
                   <dt>{t("approvals.why")}</dt>
                   <dd>{approvalTitle(selected, lang)}</dd>
@@ -195,14 +200,11 @@ export default function ApprovalsPage() {
                   <p className="tiny muted" style={{ marginTop: 6 }}>{selected.dataSummary.uncertainty}</p>
                 )}
                 <div className="approval-actions">
-                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide(selected, "approve")}>
+                  <button type="button" className="btn btn-primary" disabled={busy || Date.parse(selected.expiresAt) <= now} onClick={() => decide(selected, "approve")}>
                     {busy ? t("common.working") : t("chat.sendOnce")}
                   </button>
-                  <button type="button" className="btn" disabled={busy} onClick={() => decide(selected, "reject")}>
+                  <button type="button" className="btn" disabled={busy || Date.parse(selected.expiresAt) <= now} onClick={() => decide(selected, "reject")}>
                     {t("chat.doNotSend")}
-                  </button>
-                  <button type="button" className="btn-link" onClick={() => setShowExact((s) => !s)} aria-expanded={showExact}>
-                    {t("chat.seeExactText")}
                   </button>
                 </div>
                 {selected.conversationId && (
@@ -224,7 +226,7 @@ export default function ApprovalsPage() {
       )}
 
       {approvals && approvals.length > 0 && (
-        <section style={{ marginTop: 28 }}>
+        <section className="approvals-history">
           <h2 className="section-title">{t("approvals.history")}</h2>
           <div className="card card-tight">
             {history.length === 0 ? (
