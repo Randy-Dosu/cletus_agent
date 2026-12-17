@@ -40,8 +40,21 @@ const nextConfig = {
   // Allow the proxied preview host to load dev assets (Next 15.5+ dev origin check).
   allowedDevOrigins: ["*.e2b.app", "*.arena.ai", "*.arena.dev", "localhost", "127.0.0.1"],
   serverExternalPackages: ["pdf-parse", "mammoth", "xlsx", "jszip"],
+  async redirects() {
+    return [{
+      source: "/:path*",
+      has: [{ type: "host", value: "cletus-eight.vercel.app" }],
+      destination: "https://cletusai.vercel.app/:path*",
+      permanent: true,
+    }];
+  },
   async headers() {
-    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/(.*)", headers: SECURITY_HEADERS },
+      ...["/app/:path*", "/login/:path*", "/register/:path*", "/invite/:path*", "/status"].map((source) => ({
+        source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+    ];
   },
 };
 

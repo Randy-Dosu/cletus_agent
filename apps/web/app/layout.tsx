@@ -4,8 +4,21 @@ import "./globals.css";
 import { DemoBanner } from "@/components/DemoBanner";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://cletusai.vercel.app"),
   title: "Cletus — Personal AI Assistant",
-  description: "Permission-governed, privacy-first personal AI assistant. You decide what leaves.",
+  description: "Cletus is a personal AI assistant for chat, research, tasks and more, with privacy controls and approvals for sensitive actions.",
+  openGraph: {
+    type: "website",
+    siteName: "Cletus",
+    title: "Cletus — Personal AI Assistant",
+    description: "Chat, research and manage tasks with your personal AI assistant.",
+    url: "https://cletusai.vercel.app/",
+  },
+  twitter: {
+    card: "summary",
+    title: "Cletus — Personal AI Assistant",
+    description: "Chat, research and manage tasks with your personal AI assistant.",
+  },
 };
 
 export const viewport: Viewport = {

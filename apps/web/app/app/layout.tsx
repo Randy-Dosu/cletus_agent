@@ -7,6 +7,7 @@ import { PrefsProvider } from "@/components/Prefs";
 import { AlertsHost } from "@/components/AlertsHost";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getAuthContext();
