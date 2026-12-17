@@ -16,12 +16,15 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
   const [files, setFiles] = useState<ProjectFile[]>([]);
   const [repos, setRepos] = useState<GithubRepo[]>([]);
   const [repo, setRepo] = useState("");
-  const [imported, setImported] = useState<{ repo: string; commit: string } | null>(null);
+  const [imported, setImported] = useState<{ repo: string; commit: string; id: string } | null>(null);
   const [fileId, setFileId] = useState("");
   const [test, setTest] = useState("node-test");
   const [filePath, setFilePath] = useState("");
   const [lastAction, setLastAction] = useState("");
   const [content, setContent] = useState("");
+  const [originalContent, setOriginalContent] = useState("");
+  const [writeReview, setWriteReview] = useState<{ approvalId: string; actionHash: string; repo: string; path: string; branch: string; baseCommit: string; content: string; before: string; fileId: string } | null>(null);
+  const [writeResult, setWriteResult] = useState<{ repo: string; branch: string; commit: string } | null>(null);
   const [loadedFile, setLoadedFile] = useState<ProjectTarget | null>(null);
   const [command, setCommand] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.file?.id) throw new Error(body?.error?.message || "Could not import repository");
       setLoadedFile(null); clearSuggestion(); await load(body.file.id);
-      setImported({ repo: body.repo, commit: body.commit });
+      setImported({ repo: body.repo, commit: body.commit, id: body.file.id }); setWriteReview(null); setWriteResult(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not import repository"); }
     finally { setBusy(false); }
   }
@@ -90,11 +93,34 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body?.error?.message || "Project test failed");
       if (action === "read") {
-        if (body.phase === "inspect" && body.exitCode === 0 && !body.truncated) { setContent(body.output); setLoadedFile({ id: fileId, path: filePath.trim(), revision: crypto.randomUUID() }); clearSuggestion(); }
+        if (body.phase === "inspect" && body.exitCode === 0 && !body.truncated) { setContent(body.output); setOriginalContent(body.output); setWriteReview(null); setLoadedFile({ id: fileId, path: filePath.trim(), revision: crypto.randomUUID() }); clearSuggestion(); }
         else setLoadedFile(null);
       }
       setLastAction(action); setResult(body);
     } catch (e) { setError(e instanceof Error ? e.message : "Project test failed"); }
+    finally { setBusy(false); }
+  }
+  async function prepareWrite() {
+    if (!imported || !validTarget || imported.id !== fileId || busy) return;
+    setBusy(true); setError(""); setWriteReview(null); setWriteResult(null);
+    try {
+      const response = await fetch("/api/coding-github/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "prepare", repo: imported.repo, path: validTarget.path, commit: imported.commit, content }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body?.error?.message || "Could not prepare GitHub change");
+      setWriteReview({ ...body, content, before: originalContent, fileId });
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare GitHub change"); }
+    finally { setBusy(false); }
+  }
+  async function confirmWrite() {
+    if (!writeReview || busy || writeReview.fileId !== fileId || writeReview.path !== validTarget?.path || writeReview.content !== content || writeReview.baseCommit !== imported?.commit) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/coding-github/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "confirm", approvalId: writeReview.approvalId, actionHash: writeReview.actionHash, content: writeReview.content }) });
+      const body = await response.json().catch(() => ({}));
+      setWriteReview(null);
+      if (!response.ok) throw new Error(body?.error?.message || "GitHub write failed; verify the repository before retrying");
+      setWriteResult({ repo: body.repo, branch: body.branch, commit: body.commit }); setImported(null);
+    } catch (e) { setWriteReview(null); setError(e instanceof Error ? e.message : "GitHub write failed; verify the repository before retrying"); }
     finally { setBusy(false); }
   }
   function downloadArchive(base64: string) {
@@ -116,14 +142,14 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
       </div>
       <div className="card" style={{ marginTop: 8 }}>
         <strong>GitHub</strong> · <Link href="/app/integrations">{es ? "Conectar o administrar GitHub" : "Connect or manage GitHub"}</Link>
-        <p className="muted tiny">{es ? "Importa una instantánea de la rama predeterminada (ZIP de hasta 3 MB). No se envían cambios al repositorio; descarga el ZIP editado." : "Import a snapshot of the default branch (ZIP up to 3 MB). No changes are pushed to GitHub; download the edited ZIP."}</p>
+        <p className="muted tiny">{es ? "Importa una instantánea de la rama predeterminada (ZIP de hasta 3 MB). Revisa y confirma los cambios antes de enviarlos a GitHub." : "Import a snapshot of the default branch (ZIP up to 3 MB). Review and confirm a file change before committing it to GitHub."}</p>
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void loadRepos()}>{es ? "Cargar repositorios" : "Load repositories"}</button>
-        {repos.length > 0 && <select aria-label={es ? "Repositorios de GitHub" : "GitHub repositories"} value={repos.some((item) => item.fullName === repo) ? repo : ""} disabled={busy} onChange={(e) => setRepo(e.target.value)}>
+        {repos.length > 0 && <select aria-label={es ? "Repositorios de GitHub" : "GitHub repositories"} value={repos.some((item) => `https://github.com/${item.fullName}` === repo) ? repo : ""} disabled={busy} onChange={(e) => setRepo(e.target.value)}>
           <option value="">{es ? "Elegir repositorio" : "Choose repository"}</option>
-          {repos.map((item) => <option key={item.fullName} value={item.fullName}>{item.fullName}{item.private ? " (private)" : ""}</option>)}
+          {repos.map((item) => <option key={item.fullName} value={`https://github.com/${item.fullName}`}>{item.fullName}{item.private ? " (private)" : ""}</option>)}
         </select>}
-        <label htmlFor="coding-github-repo">{es ? "Repositorio (dueño/nombre)" : "Repository (owner/name)"}</label>
-        <input id="coding-github-repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repository" maxLength={201} disabled={busy} />
+        <label htmlFor="coding-github-repo">{es ? "URL del repositorio" : "Repository URL"}</label>
+        <input id="coding-github-repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="https://github.com/owner/repository" maxLength={230} disabled={busy} />
         <button type="button" className="btn btn-sm" disabled={busy || !repo.trim()} onClick={() => void importRepo()}>{es ? "Importar instantánea" : "Import snapshot"}</button>
         {imported && <p role="status">{es ? "Importado" : "Imported"}: {imported.repo} · {imported.commit.slice(0, 12)}</p>}
       </div>
@@ -163,6 +189,19 @@ export function ProjectSandbox({ lang, onAsk, onTargetChange, suggestion, clearS
         <button type="button" className="btn btn-sm" onClick={() => void run("edit")} disabled={busy || new TextEncoder().encode(content).length > 12000}>{es ? "Crear ZIP editado" : "Create edited ZIP"}</button>
         <p className="muted tiny">{es ? "El original no cambia. Descarga el ZIP editado (hasta 3 MB) y súbelo para usarlo en otra ejecución. Los directorios de control de versiones se excluyen." : "The original is unchanged. Download the edited ZIP (up to 3 MB) and upload it to use it in another run. Version-control directories are excluded."}</p>
       </div>}
+      {validTarget && imported?.id === fileId && <div className="card" style={{ marginTop: 8 }}>
+        <strong>{es ? "Guardar archivo en GitHub" : "Commit file to GitHub"}</strong>
+        <p className="muted tiny">{es ? "Actualiza un archivo existente de la rama predeterminada; requiere acceso de escritura. Revisa el contenido completo antes de confirmar." : "Updates one existing file on the default branch; requires write access. Review the complete contents before confirming."}</p>
+        <button type="button" className="btn btn-sm" disabled={busy || content === originalContent || new TextEncoder().encode(content).length > 12000} onClick={() => void prepareWrite()}>{es ? "Revisar cambio de GitHub" : "Review GitHub change"}</button>
+        {writeReview && writeReview.fileId === fileId && writeReview.path === validTarget.path && writeReview.content === content && writeReview.baseCommit === imported.commit && <div role="region" aria-label="Review GitHub commit">
+          <p><strong>{writeReview.repo} · {writeReview.branch} · {writeReview.path}</strong><br />{es ? "Commit de origen" : "Source commit"}: {writeReview.baseCommit}</p>
+          <strong>{es ? "Contenido anterior" : "Original contents"}</strong><pre style={{ whiteSpace: "pre-wrap", maxHeight: 180, overflow: "auto" }}>{writeReview.before || "(empty)"}</pre>
+          <strong>{es ? "Nuevo contenido completo" : "Complete new contents"}</strong><pre style={{ whiteSpace: "pre-wrap", maxHeight: 180, overflow: "auto" }}>{writeReview.content || "(empty)"}</pre>
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void confirmWrite()}>{es ? "Confirmar y enviar a GitHub" : "Confirm commit to GitHub"}</button>
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setWriteReview(null)}>{es ? "Cancelar" : "Cancel"}</button>
+        </div>}
+      </div>}
+      {writeResult && <p role="status">{es ? "Enviado a GitHub" : "Committed to GitHub"}: {writeResult.repo} · {writeResult.branch} · {writeResult.commit}</p>}
       <div style={{ marginTop: 8 }}>
         <label htmlFor="coding-project-command">{es ? "Comando del proyecto" : "Project command"}</label>
         <input id="coding-project-command" value={command} onChange={(e) => setCommand(e.target.value)} maxLength={2000} placeholder="npm run build" disabled={busy} />

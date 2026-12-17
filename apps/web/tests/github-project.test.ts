@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetRateLimitsForTest } from "@cletus/core";
-import { fetchGithubSnapshot, validGithubRepo } from "../lib/github-project";
+import { fetchGithubSnapshot, validGithubRepo, parseGithubRepo, validGithubFilePath, prepareGithubFileChange, writeGithubFile } from "../lib/github-project";
 const sha = "a".repeat(40);
 const zip = new Uint8Array([0x50, 0x4b, 3, 4, 1, 2]);
 function mockFetch(location = `https://codeload.github.com/owner/repo/legacy.zip/${sha}`) {
@@ -11,6 +11,25 @@ function mockFetch(location = `https://codeload.github.com/owner/repo/legacy.zip
 }
 beforeEach(() => resetRateLimitsForTest());
 describe("GitHub project snapshots", () => {
+  it("accepts only canonical GitHub repository URLs", () => {
+    expect(parseGithubRepo("https://github.com/owner/repo.git")).toBe("owner/repo");
+    expect(parseGithubRepo("https://github.com/owner/repo/")).toBe("owner/repo");
+    for (const u of ["http://github.com/owner/repo", "https://github.com.evil.test/owner/repo", "https://github.com/owner/repo/tree/main", "https://github.com/owner/repo?redirect=x", "https://user@github.com/owner/repo"]) expect(parseGithubRepo(u)).toBeNull();
+    for (const p of ["../file", ".env", ".github/workflows/a.yml", "dir/secret.key", "a//b"]) expect(validGithubFilePath(p)).toBe(false);
+    expect(validGithubFilePath("src/app.js")).toBe(true);
+  });
+  it("detects conflicts and writes with the exact checked blob SHA", async () => {
+    const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
+    const f = vi.fn().mockResolvedValueOnce(json({ default_branch: "main" })).mockResolvedValueOnce(json({ type: "file", sha })).mockResolvedValueOnce(json({ type: "file", sha })).mockResolvedValueOnce(json({ commit: { sha: "b".repeat(40) } }));
+    const target = await prepareGithubFileChange({ repo: "owner/repo", path: "src/a.js", commit: "c".repeat(40) }, "token", f as unknown as typeof fetch);
+    expect(target).toEqual({ branch: "main", blob: sha });
+    expect(await writeGithubFile({ repo: "owner/repo", path: "src/a.js", branch: target.branch, blob: target.blob, content: "updated" }, "token", f as unknown as typeof fetch)).toEqual({ commit: "b".repeat(40) });
+    expect(f.mock.calls[3][1].method).toBe("PUT");
+    expect(JSON.parse(f.mock.calls[3][1].body)).toMatchObject({ branch: "main", sha, content: Buffer.from("updated").toString("base64") });
+    const conflict = vi.fn().mockResolvedValueOnce(json({ default_branch: "main" })).mockResolvedValueOnce(json({ type: "file", sha })).mockResolvedValueOnce(json({ type: "file", sha: "d".repeat(40) }));
+    await expect(prepareGithubFileChange({ repo: "owner/repo", path: "src/a.js", commit: "c".repeat(40) }, "token", conflict as unknown as typeof fetch)).rejects.toThrow(/changed/);
+    expect(conflict).toHaveBeenCalledTimes(3);
+  });
   it("pins the default branch and never sends credentials to archive storage", async () => {
     const fetcher = mockFetch();
     const result = await fetchGithubSnapshot("owner/repo", "secret-token", fetcher as unknown as typeof fetch);

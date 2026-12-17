@@ -53,3 +53,65 @@ export async function fetchGithubSnapshot(repo: string, token: string, fetcher: 
     throw new CletusError(ErrorCodes.CONNECTOR_ERROR, "GitHub archive request failed or timed out", 502);
   } finally { clearTimeout(timer); }
 }
+
+/** Accept only canonical github.com repository URLs or repository names, never arbitrary URLs. */
+export function parseGithubRepo(input: string): string | null {
+  const value = input.trim();
+  if (validGithubRepo(value)) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.hostname !== "github.com" || url.port || url.username || url.password || url.search || url.hash) return null;
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length !== 2) return null;
+    const repo = `${parts[0]}/${parts[1].replace(/\.git$/i, "")}`;
+    return validGithubRepo(repo) ? repo : null;
+  } catch { return null; }
+}
+
+export function validGithubFilePath(path: string): boolean {
+  if (!path || path.length > 240 || path.startsWith("/") || path.includes("\\") || /[\x00-\x1f\x7f]/.test(path)) return false;
+  const parts = path.split("/");
+  if (parts.some((p) => !p || p === "." || p === ".." || p.toLowerCase().startsWith(".env") || [".git", ".hg", ".svn", "node_modules"].includes(p.toLowerCase()) || /\.(pem|key|p12|pfx)$/i.test(p))) return false;
+  return !(parts[0].toLowerCase() === ".github" && parts[1]?.toLowerCase() === "workflows");
+}
+
+const isSha = (s: unknown): s is string => typeof s === "string" && /^[a-f0-9]{40}$/i.test(s);
+async function githubJson(path: string, token: string, options: { fetcher?: typeof fetch; method?: "GET" | "PUT"; body?: string } = {}) {
+  try {
+    const res = await connectorRequest("github", `https://api.github.com${path}`, token, { fetcher: options.fetcher, method: options.method, body: options.body, maxRedirects: 0, maxBytes: 512_000, timeoutMs: 12_000, headers: { accept: "application/vnd.github+json" } });
+    if (!res.ok) {
+      if (res.status === 409 || res.status === 422) throw new CletusError(ErrorCodes.CONNECTOR_ERROR, "GitHub rejected the change; the file may have changed. Re-import and review it again.", 409);
+      throw new CletusError(ErrorCodes.CONNECTOR_ERROR, `GitHub request failed (${res.status}); check repository permissions and branch protection.`, 502);
+    }
+    return res.json as Record<string, unknown>;
+  } catch (err) {
+    if (isCletusError(err)) throw err;
+    throw new CletusError(ErrorCodes.CONNECTOR_ERROR, "GitHub request failed or timed out", 502);
+  }
+}
+
+/** Verify the source snapshot and the current default branch contain the same existing file. */
+export async function prepareGithubFileChange(input: { repo: string; path: string; commit: string }, token: string, fetcher?: typeof fetch) {
+  if (!validGithubRepo(input.repo) || !validGithubFilePath(input.path) || !isSha(input.commit)) throw new CletusError(ErrorCodes.VALIDATION, "Invalid repository, file path or commit", 400);
+  const [owner, name] = input.repo.split("/");
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+  const repoInfo = await githubJson(base, token, { fetcher });
+  const branch = repoInfo.default_branch;
+  if (typeof branch !== "string" || !branch || branch.length > 255 || /[\x00-\x1f\x7f]/.test(branch)) throw new CletusError(ErrorCodes.CONNECTOR_ERROR, "Cannot determine the default branch", 502);
+  const path = input.path.split("/").map(encodeURIComponent).join("/");
+  const original = await githubJson(`${base}/contents/${path}?ref=${encodeURIComponent(input.commit)}`, token, { fetcher });
+  const current = await githubJson(`${base}/contents/${path}?ref=${encodeURIComponent(branch)}`, token, { fetcher });
+  if (original.type !== "file" || current.type !== "file" || !isSha(original.sha) || !isSha(current.sha)) throw new CletusError(ErrorCodes.VALIDATION, "Only existing regular files can be updated", 400);
+  if (original.sha !== current.sha) throw new CletusError(ErrorCodes.CONNECTOR_ERROR, "The GitHub file changed since import. Re-import and review it again.", 409);
+  return { branch, blob: original.sha };
+}
+
+export async function writeGithubFile(input: { repo: string; path: string; branch: string; blob: string; content: string }, token: string, fetcher?: typeof fetch) {
+  if (!validGithubRepo(input.repo) || !validGithubFilePath(input.path) || !isSha(input.blob) || !input.branch || input.branch.length > 255 || /[\x00-\x1f\x7f]/.test(input.branch) || Buffer.byteLength(input.content) > 12_000 || input.content.includes("\0")) throw new CletusError(ErrorCodes.VALIDATION, "Invalid GitHub file update", 400);
+  const [owner, name] = input.repo.split("/");
+  const path = input.path.split("/").map(encodeURIComponent).join("/");
+  const result = await githubJson(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${path}`, token, { fetcher, method: "PUT", body: JSON.stringify({ message: `Update ${input.path} via Cletus`, content: Buffer.from(input.content, "utf8").toString("base64"), sha: input.blob, branch: input.branch }) });
+  const commit = (result.commit as { sha?: unknown } | undefined)?.sha;
+  if (!isSha(commit)) throw new CletusError(ErrorCodes.CONNECTOR_ERROR, "GitHub did not return a commit ID; verify the repository before retrying.", 502);
+  return { commit };
+}
