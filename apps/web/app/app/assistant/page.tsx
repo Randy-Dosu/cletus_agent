@@ -21,6 +21,7 @@ import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCar
 import { useDictation } from "@/components/useDictation";
 import { NewsPanel } from "@/components/NewsPanel";
 import { ChatAnswer } from "@/components/ChatAnswer";
+import { ProjectSandbox } from "@/components/ProjectSandbox";
 
 interface Conversation {
   id: string;
@@ -751,6 +752,7 @@ export default function ChatPage() {
         <strong>{image.name}</strong> · {lang === "es" ? "La imagen se enviará al proveedor de IA; no se guarda para mensajes posteriores. La detección de secretos no analiza imágenes; no incluyas datos privados ni secretos." : "The image will be sent to your AI provider and is not retained for follow-up messages. Secret detection does not scan images; do not include private information or secrets."}
         <button type="button" className="btn-link" onClick={() => setImage(null)} disabled={busy} style={{ marginLeft: 8 }}>{lang === "es" ? "Quitar" : "Remove"}</button>
       </div>}
+      <ProjectSandbox lang={lang} onAsk={(text) => { setInput(text); composerRef.current?.focus(); }} />
       <form className="composer" onSubmit={send}>
         <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => {
           const file = event.currentTarget.files?.[0];
