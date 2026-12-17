@@ -3,6 +3,7 @@ import type { Lang } from "./i18n";
 // Display copy for legacy pages that do not yet have namespaced translation keys.
 // Keep API values separate from these human-readable labels.
 export const PAGE_LABELS: Record<string, string> = {
+  "AI requests, including chat, research and study materials, may be sent to your configured external AI provider without per-request approval. External actions such as sending email still require approval. Detected passwords, API keys, tokens, cookies and private keys are blocked. Personal information may be redacted before sending.": "Las solicitudes de IA, incluidos chats, investigaciones y materiales de estudio, pueden enviarse al proveedor de IA configurado sin aprobación previa. Las acciones externas, como enviar correos, siguen requiriendo aprobación. Se bloquean contraseñas, claves API, tokens, cookies y claves privadas detectados. La información personal puede ocultarse antes del envío.",
   "Projects": "Proyectos",
   "Shared project boards. Tasks and memories inside a project are visible to project members; personal items stay private.": "Tableros de proyectos compartidos. Los miembros del proyecto pueden ver sus tareas y recuerdos; tus elementos personales siguen siendo privados.",
   "← All projects": "← Todos los proyectos",

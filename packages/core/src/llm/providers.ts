@@ -117,8 +117,8 @@ export class OfflineProvider implements LlmProvider {
     }
     if (/\b(who are you|what can you do|quién eres|qué puedes hacer)\b/i.test(lower)) {
       return language === "es"
-        ? "Soy Cletus, un asistente personal con control de permisos. En modo demo respondo localmente; en modo nube, las llamadas a modelos externos pasan por la puerta de privacidad approve_sensitive."
-        : "I'm Cletus, a permission-governed personal assistant. In demo mode I answer locally; in cloud mode, external model calls pass through the approve_sensitive privacy gateway.";
+        ? "Soy Cletus, un asistente personal con control de permisos. En modo demo respondo localmente; en modo nube, las llamadas a modelos externos pasan por la puerta de privacidad."
+        : "I'm Cletus, a permission-governed personal assistant. In demo mode I answer locally; in cloud mode, external model calls pass through the privacy gateway.";
     }
     const excerpt = prompt.length > 240 ? `${prompt.slice(0, 240)}…` : prompt;
     return language === "es"

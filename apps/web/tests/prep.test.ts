@@ -30,7 +30,7 @@ describe("Cletus Prep", () => {
     expect(streak(["2026-01-03T00:00:00Z", "2026-01-02T23:00:00Z", "2026-01-02T12:00:00Z"], now)).toBe(2);
     expect(streak(["2026-01-02T00:00:00Z"], now)).toBe(0);
   });
-  it("requires approval before sending private study content to an external provider", async () => {
+  it("sends private study content to the configured provider without approval", async () => {
     const store = new MemoryStore();
     const owner = await registerOwner(store, { email: "prep@example.org", password: "VeryLongPass123", displayName: "Owner" }, { defaultBudgetUsd: 10 });
     const user: GatewayActor = { id: owner.user.id, workspaceId: owner.workspace.id, role: "owner", permissions: [] };
@@ -40,7 +40,8 @@ describe("Cletus Prep", () => {
     let calls = 0;
     const provider: LlmProvider = { id: "openai", label: "test", offline: false, models: ["test"], async chat() { calls++; return { content: "lesson", provider: "openai", model: "test", inputTokens: 1, outputTokens: 1, offline: false }; } };
     const result = await generatePrep(store, user, { mode: "lesson", fileId: "file" }, { env: { LLM_ALLOWED_PROVIDERS: "openai", CLETUS_APP_SECRET: "test-secret-that-is-long-enough-123456" }, providers: new Map([["openai", provider]]) });
-    expect(result.status).toBe("approval_required"); expect(calls).toBe(0);
+    expect(result.status).toBe("answered"); expect(calls).toBe(1);
+    expect(await store.list("approvals", { workspaceId: user.workspaceId })).toHaveLength(0);
     await expect(generatePrep(store, other, { mode: "lesson", fileId: "file" })).rejects.toThrow();
   });
   it("extracts only PowerPoint slide text in slide order", async () => {

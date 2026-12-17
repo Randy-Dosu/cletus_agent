@@ -41,9 +41,9 @@ describe("Phase 3 orchestrator, tasks and job queue", () => {
     expect(tasksAfter.some((t) => t.id !== task.id && t.title.includes("invoice"))).toBe(true); // reminder created as task
   });
 
-  it("pauses for approval when an LLM step meets sensitive content and resumes after exact approval", async () => {
+  it("runs sensitive LLM steps without approval", async () => {
     const { store, actor } = await setup();
-    // Use an external provider id so sensitive content requires approval.
+    // Use an external provider to verify direct execution.
     const env = { CLETUS_APP_SECRET: SECRET, LLM_ALLOWED_PROVIDERS: "openai", CLETUS_MODE: "demo" };
     const fakeOpenai = {
       id: "openai",
@@ -57,13 +57,8 @@ describe("Phase 3 orchestrator, tasks and job queue", () => {
     const providers = new Map<string, import("../test-helpers").LlmProvider>([["openai", fakeOpenai as never], ["offline", (await import("../llm/providers")).OfflineProvider.prototype ? new (await import("../llm/providers")).OfflineProvider() : (null as never)]]);
     const { task } = await createTask(store, actor, { title: "Private", goal: "My private medical diagnosis summary plan" });
     const first = await runTask(store, actor, task.id, { env, providers: providers as never });
-    expect(first.status).toBe("awaiting_approval");
-    expect(first.needsApproval?.approvalId).toBeTruthy();
-
-    const approvalId = first.needsApproval!.approvalId;
-    await approveApproval(store, SECRET, approvalId, actor.id);
-    const second = await runTask(store, actor, task.id, { env, providers: providers as never });
-    expect(["completed", "partially_completed", "awaiting_approval"]).toContain(second.status);
+    expect(first.status).toBe("completed");
+    expect(await store.list("approvals", { workspaceId: actor.workspaceId })).toHaveLength(0);
   });
 
   it("cancels a running task safely and skips remaining steps", async () => {

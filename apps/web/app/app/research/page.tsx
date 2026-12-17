@@ -2,7 +2,6 @@
 import { pageLabel } from "@/lib/page-labels";
 import { usePrefs } from "@/components/Prefs";
 import { ChatAnswer } from "@/components/ChatAnswer";
-import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import { useState } from "react";
 
 interface Source { id: string; url: string; finalUrl: string; title: string; domain: string; retrievedAt: string; excerpt: string; status: number }
@@ -14,9 +13,6 @@ export default function ResearchPage() {
   const [query, setQuery] = useState("");
   const [urls, setUrls] = useState("");
   const [summarize, setSummarize] = useState(true);
-  const [approval, setApproval] = useState<PendingApprovalView | null>(null);
-  const [approved, setApproved] = useState(false);
-  const [approvalError, setApprovalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ sources: Source[]; blocked: Blocked[]; injection: Injection[]; summary: string; answer: string | null; approvalRequired: boolean; approvalId?: string } | null>(null);
@@ -26,9 +22,6 @@ export default function ResearchPage() {
     setBusy(true);
     setError(null);
     setResult(null);
-    setApproval(null);
-    setApproved(false);
-    setApprovalError(null);
     const urlList = urls.split(/\s+|,/).map((s) => s.trim()).filter(Boolean);
     try {
     const res = await fetch("/api/research", {
@@ -40,41 +33,9 @@ export default function ResearchPage() {
     setBusy(false);
     if (!res.ok) { setError(data?.error?.message || pageLabel("Research failed", lang)); return; }
     setResult(data);
-    if (data.approvalRequired && data.approvalId) {
-      const approvalRes = await fetch(`/api/approvals/${data.approvalId}`);
-      const approvalData = await approvalRes.json().catch(() => ({}));
-      if (approvalRes.ok && approvalData.approval) setApproval(approvalData.approval);
-      else setApprovalError(lang === "es" ? "No se pudo cargar la solicitud de aprobación." : "Could not load the approval request.");
-    }
     } catch {
       setError(lang === "es" ? "No se pudo conectar. Inténtalo de nuevo." : "Could not connect. Please try again.");
     } finally { setBusy(false); }
-  }
-
-  async function decideApproval(action: "approve" | "reject") {
-    if (!approval) return;
-    setBusy(true);
-    setApprovalError(null);
-    try {
-      if (!approved) {
-        const res = await fetch(`/api/approvals/${approval.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data?.error?.message || "Approval failed");
-        if (action === "approve") setApproved(true);
-      } else if (action === "reject") {
-        setApproval(null);
-        setResult((prev) => prev ? { ...prev, approvalRequired: false } : prev);
-        return;
-      }
-      if (action === "approve") {
-        const execute = await fetch(`/api/approvals/${approval.id}/execute`, { method: "POST" });
-        const output = await execute.json().catch(() => ({}));
-        if (!execute.ok) throw new Error(output?.error?.message || "Execution failed");
-        setResult((prev) => prev ? { ...prev, answer: output.answer, approvalRequired: false } : prev);
-      } else setResult((prev) => prev ? { ...prev, approvalRequired: false } : prev);
-      setApproval(null);
-    } catch (err) { setApprovalError(err instanceof Error ? err.message : "Request failed"); }
-    finally { setBusy(false); }
   }
 
   return (
@@ -100,15 +61,13 @@ export default function ResearchPage() {
           <p className="tiny muted">{lang === "es" ? "Si no proporcionas URL, tu pregunta se envía a Wikipedia para buscar artículos. No incluyas información privada." : "If you leave URLs blank, your question is sent to Wikipedia to find articles. Do not include private information."}</p>
           <label className="small" style={{ display: "flex", gap: 6, alignItems: "center", fontWeight: 400, marginBottom: 10 }}>
             <input type="checkbox" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} style={{ width: "auto" }} />
-            {lang === "es" ? "Crear una respuesta con citas (el proveedor de IA puede requerir aprobación)" : "Create a cited answer (AI provider may require approval)"}{" "}</label>
+            {lang === "es" ? "Crear una respuesta con citas (se envían las fuentes al proveedor de IA)" : "Create a cited answer (sources are sent to your AI provider)"}{" "}</label>
           <button className="btn btn-primary" disabled={busy}>{busy ? pageLabel("Fetching…", lang) : (lang === "es" ? "Investigar" : "Research")}</button>
         </form>
       </div>
 
       {result && (
         <>
-          {result.approvalRequired && approval && <ApprovalCard approval={approval} busy={busy} error={approvalError} onSend={() => decideApproval("approve")} onDecline={() => decideApproval("reject")} />}
-          {result.approvalRequired && !approval && <div className="banner banner-warn">{approvalError || (lang === "es" ? "Se requiere aprobación." : "Approval required.")} <a href="/app/approvals">{lang === "es" ? "Abrir aprobaciones" : "Open approvals"}</a></div>}
           {result.answer && (
             <div className="card">
               <h3>{pageLabel("Summary", lang)}</h3>

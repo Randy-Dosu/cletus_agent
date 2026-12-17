@@ -221,7 +221,7 @@ export function PrivacyTab() {
       <p className="tiny muted" style={{ marginBottom: 0 }}>
         {lang === "es"
           ? "Los ajustes de esta página son controles de privacidad. Tu contenido privado siempre se pregunta antes de salir."
-          : "The controls on this page are privacy controls. Your private content is always confirmed before it leaves."}
+          : "AI requests can send your content to the configured provider without per-request approval. External actions still require approval."}
       </p>
 
       {pickerOpen && (

@@ -116,13 +116,13 @@ export const STRINGS = {
   "firstRun.step": { en: "Welcome ({n} of 3)", es: "Bienvenido ({n} de 3)" },
   "firstRun.1.title": { en: "What stays private", es: "Qué permanece privado" },
   "firstRun.1.body": {
-    en: "Conversations, files and memory are private to you. Private content only leaves when you approve a specific request.",
-    es: "Las conversaciones, los archivos y la memoria son privados para ti. El contenido privado solo sale cuando apruebas una solicitud concreta.",
+    en: "Conversations, files and memory are private to you. AI requests may send relevant content to your configured provider.",
+    es: "Las conversaciones, los archivos y la memoria son privados para ti. Las solicitudes de IA pueden enviar contenido relevante al proveedor configurado.",
   },
   "firstRun.2.title": { en: "What needs your approval", es: "Qué necesita tu aprobación" },
   "firstRun.2.body": {
-    en: "Before anything private is sent to an AI provider, Cletus shows exactly what would go, to whom, and for how long it is kept. Nothing is sent until you choose “Send once”.",
-    es: "Antes de enviar algo privado a un proveedor de IA, Cletus muestra exactamente qué se enviaría, a quién y cuánto tiempo se guarda. No se envía nada hasta que eliges «Enviar una vez».",
+    en: "AI requests use your configured provider without per-request approval. External actions such as sending email still require your confirmation.",
+    es: "Las solicitudes de IA usan el proveedor configurado sin aprobación previa. Las acciones externas, como enviar correos, aún requieren tu confirmación.",
   },
   "firstRun.3.title": { en: "How to stop a task", es: "Cómo detener una tarea" },
   "firstRun.3.body": {
@@ -389,7 +389,7 @@ export const STRINGS = {
   "settings.secretsSub": { en: "Never sent. This cannot be turned off.", es: "Nunca se envían. No se puede desactivar." },
   "settings.locked": { en: "Locked", es: "Bloqueado" },
   "settings.providerTitle": { en: "Allowed AI provider", es: "Proveedor de IA permitido" },
-  "settings.providerSub": { en: "Used when a request does not need approval. Private text still asks first.", es: "Se usa cuando una solicitud no necesita aprobación. El texto privado sigue preguntando primero." },
+  "settings.providerSub": { en: "AI requests use this provider without per-request approval.", es: "Las solicitudes de IA usan este proveedor sin aprobación previa." },
   "settings.exportTitle": { en: "Export your data", es: "Exporta tus datos" },
   "settings.exportSub": { en: "Conversations, tasks and files", es: "Conversaciones, tareas y archivos" },
   "settings.deleteTitle": { en: "Delete account", es: "Eliminar cuenta" },

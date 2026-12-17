@@ -3,14 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Flame, GraduationCap, MessageCircle, Sparkles, Target } from "lucide-react";
 import { ChatAnswer } from "@/components/ChatAnswer";
-import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import "./prep.css";
 
 type Mode = "lesson" | "quiz" | "ask" | "teach";
 type Summary = { files: { id: string; filename: string }[]; own: { id: string; title: string; shared: boolean }[]; shared: { id: string; title: string }[]; streak: number; completed: number; average: number | null };
 type Quiz = { id: string; title: string; shared: boolean; questions: { question: string; options: string[] }[] };
 type Review = { correct: number; total: number; review: { correct: boolean; answer: number; explanation: string }[] };
-type RequestData = { action: "generate"; fileId: string; mode: Mode; text: string; approvalId?: string };
+type RequestData = { action: "generate"; fileId: string; mode: Mode; text: string };
 const modes: { id: Mode; title: string; desc: string; icon: typeof BookOpen }[] = [
   { id: "lesson", icon: BookOpen, title: "Build a lesson", desc: "Turn your material into a guided lesson." },
   { id: "quiz", icon: Sparkles, title: "Practice quiz", desc: "Test your understanding with questions." },
@@ -23,7 +22,6 @@ export default function PrepPage() {
   const [answer, setAnswer] = useState(""); const [quiz, setQuiz] = useState<Quiz | null>(null); const [answers, setAnswers] = useState<number[]>([]); const [review, setReview] = useState<Review | null>(null);
   const [leaderboard, setLeaderboard] = useState<{ label: string; correct: number; total: number }[]>([]);
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
-  const [approval, setApproval] = useState<PendingApprovalView | null>(null); const [pending, setPending] = useState<RequestData | null>(null);
   const [shareTarget, setShareTarget] = useState<{ id: string; title: string } | null>(null);
   const load = useCallback(async () => {
     const res = await fetch("/api/prep"); const json = await res.json();
@@ -40,24 +38,10 @@ export default function PrepPage() {
     setBusy(true); setError("");
     try {
       const out = await request(payload);
-      if (out.status === "approval_required") { setApproval(out.approval); setPending(payload); }
-      else { setApproval(null); setPending(null); if (out.status === "quiz") showQuiz(out.quiz); else { setQuiz(null); setAnswer(out.answer); } await load(); }
+      if (out.status === "quiz") showQuiz(out.quiz); else { setQuiz(null); setAnswer(out.answer); }
+      await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not start this activity."); }
     finally { setBusy(false); }
-  }
-  async function approve() {
-    if (!approval || !pending) return;
-    setBusy(true); setError("");
-    try {
-      const res = await fetch(`/api/approvals/${approval.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "approve" }) });
-      const result = await res.json(); if (!res.ok) throw new Error(result.error?.message || "Approval failed.");
-      await generate({ ...pending, approvalId: approval.id });
-    } catch (e) { setError(e instanceof Error ? e.message : "Approval failed."); setBusy(false); }
-  }
-  async function decline() {
-    if (!approval) return; setBusy(true);
-    try { const res = await fetch(`/api/approvals/${approval.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reject" }) }); if (!res.ok) throw new Error("Could not decline approval."); setApproval(null); setPending(null); }
-    catch (e) { setError(e instanceof Error ? e.message : "Request failed."); } finally { setBusy(false); }
   }
   async function openQuiz(id: string) {
     setBusy(true); setError("");
@@ -85,12 +69,11 @@ export default function PrepPage() {
     <div className="prep-grid"><main>
       <section className="card prep-section"><div className="prep-section-heading"><div><span className="prep-eyebrow">YOUR STUDY SPACE</span><h2>What are you learning?</h2></div><Link href="/app/files" className="btn">Upload &amp; process files</Link></div>
         <p className="muted">Upload and process a PDF, PowerPoint, document, or text in Files, then choose it here. Your original file is not shared with other learners.</p>
-        <label htmlFor="prep-file">Study material</label><select id="prep-file" value={fileId} onChange={(e) => setFileId(e.target.value)} disabled={busy || !!approval}><option value="">Select a processed file</option>{data?.files.map((f) => <option key={f.id} value={f.id}>{f.filename}</option>)}</select>
-        <div className="prep-modes">{modes.map((m) => <button key={m.id} type="button" className={`prep-mode ${mode === m.id ? "selected" : ""}`} onClick={() => setMode(m.id)} aria-pressed={mode === m.id} disabled={busy || !!approval}><span className="prep-mode-icon"><m.icon size={19} aria-hidden="true" /></span><span className="prep-mode-copy"><strong>{m.title}</strong><span>{m.desc}</span></span><ArrowUpRight className="prep-mode-arrow" size={16} aria-hidden="true" /></button>)}</div>
-        {(mode === "ask" || mode === "teach") && <div className="field"><label htmlFor="prep-text">{mode === "ask" ? "Your question" : "Explain what you learned"}</label><textarea id="prep-text" maxLength={4000} rows={4} value={text} onChange={(e) => setText(e.target.value)} disabled={busy || !!approval} /></div>}
-        <p className="tiny muted">Study activities use up to the first 18,000 characters of your processed file. Content may be sent to your configured AI provider after any required approval. Check generated material against your sources.</p>
-        <button type="button" className="btn btn-primary" disabled={busy || !!approval || !fileId || ((mode === "ask" || mode === "teach") && !text.trim())} onClick={() => generate({ action: "generate", fileId, mode, text })}>{busy ? "Working…" : modes.find((m) => m.id === mode)?.title}</button>
-        {approval && <ApprovalCard approval={approval} busy={busy} onSend={approve} onDecline={decline} />}
+        <label htmlFor="prep-file">Study material</label><select id="prep-file" value={fileId} onChange={(e) => setFileId(e.target.value)} disabled={busy}><option value="">Select a processed file</option>{data?.files.map((f) => <option key={f.id} value={f.id}>{f.filename}</option>)}</select>
+        <div className="prep-modes">{modes.map((m) => <button key={m.id} type="button" className={`prep-mode ${mode === m.id ? "selected" : ""}`} onClick={() => setMode(m.id)} aria-pressed={mode === m.id} disabled={busy}><span className="prep-mode-icon"><m.icon size={19} aria-hidden="true" /></span><span className="prep-mode-copy"><strong>{m.title}</strong><span>{m.desc}</span></span><ArrowUpRight className="prep-mode-arrow" size={16} aria-hidden="true" /></button>)}</div>
+        {(mode === "ask" || mode === "teach") && <div className="field"><label htmlFor="prep-text">{mode === "ask" ? "Your question" : "Explain what you learned"}</label><textarea id="prep-text" maxLength={4000} rows={4} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} /></div>}
+        <p className="tiny muted">Study activities use up to the first 18,000 characters of your processed file. Content may be sent to your configured AI provider without per-request approval. Check generated material against your sources.</p>
+        <button type="button" className="btn btn-primary" disabled={busy || !fileId || ((mode === "ask" || mode === "teach") && !text.trim())} onClick={() => generate({ action: "generate", fileId, mode, text })}>{busy ? "Working…" : modes.find((m) => m.id === mode)?.title}</button>
       </section>
       {answer && <section className="card prep-section"><h2>Your study notes</h2><ChatAnswer content={answer} /></section>}
       {quiz && <section className="card prep-section"><span className="prep-eyebrow">PRACTICE</span><h2>{quiz.title}</h2>{review && <p className="prep-score" role="status">You scored {review.correct} / {review.total}</p>}

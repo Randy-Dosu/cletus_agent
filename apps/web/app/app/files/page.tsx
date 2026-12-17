@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FileText, Search, Upload, X } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
-import { ApprovalCard, type PendingApprovalView } from "@/components/ApprovalCard";
 import { fmtBytes } from "@/lib/format";
 
 interface FileRow {
@@ -39,10 +38,6 @@ export default function FilesPage() {
   const [askText, setAskText] = useState("");
   const [askBusy, setAskBusy] = useState(false);
   const [askAnswer, setAskAnswer] = useState<{ text: string; from: string } | null>(null);
-  const [askApproval, setAskApproval] = useState<PendingApprovalView | null>(null);
-  const [askApprovalBusy, setAskApprovalBusy] = useState(false);
-  const [askApprovalError, setAskApprovalError] = useState<string | null>(null);
-  const [askApprovalId, setAskApprovalId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -171,8 +166,6 @@ export default function FilesPage() {
     if (mode === "ask" && !askText.trim()) return;
     setAskBusy(true);
     setAskAnswer(null);
-    setAskApproval(null);
-    setAskApprovalError(null);
     const res = await fetch("/api/files/ask", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -184,44 +177,10 @@ export default function FilesPage() {
       setError(t("files.askFailed"));
       return;
     }
-    if (data.status === "approval_required" && data.approval) {
-      setAskApprovalId(data.approvalId);
-      setAskApproval({ id: data.approval.id, purpose: data.approval.purpose, provider: data.approval.provider, model: data.approval.model, expiresAt: data.approval.expiresAt, dataSummary: data.approval.dataSummary });
-    } else if (data.status === "answered") {
+    if (data.status === "answered") {
       setAskAnswer({ text: mode === "summarize" ? data.summary : data.answer, from: "Cletus" });
     }
-  }
 
-  async function approveAsk() {
-    if (!askApprovalId || !askFile) return;
-    setAskApprovalBusy(true);
-    setAskApprovalError(null);
-    const aRes = await fetch(`/api/approvals/${askApprovalId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "approve" }) });
-    if (!aRes.ok) {
-      setAskApprovalError(t("files.approvalFailed"));
-      setAskApprovalBusy(false);
-      return;
-    }
-    const res = await fetch("/api/files/ask", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(askMode === "summarize" ? { mode: "summarize", fileId: askFile.id, approvalId: askApprovalId } : { question: askText.trim(), fileIds: [askFile.id], approvalId: askApprovalId }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setAskApprovalBusy(false);
-    setAskApproval(null);
-    if (res.ok && data.status === "answered") {
-      setAskAnswer({ text: askMode === "summarize" ? data.summary : data.answer, from: "Cletus" });
-    } else if (!res.ok) {
-      setAskApprovalError(t("files.completeFailed"));
-    }
-  }
-
-  async function declineAsk() {
-    if (!askApprovalId) return;
-    await fetch(`/api/approvals/${askApprovalId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reject" }) });
-    setAskApproval(null);
-    setAskApprovalId(null);
   }
 
   function statusFor(f: FileRow): { label: string; cls: string; hint?: string } {
@@ -327,7 +286,7 @@ export default function FilesPage() {
                     <button type="button" className="btn-link" onClick={() => cancelCheck(f)}>{t("common.cancel")}</button>
                   ) : f.status === "parsed" ? (
                     <>
-                      <button type="button" className="btn btn-sm" onClick={() => { setAskFile(f); setAskMode("summarize"); setAskText(""); setAskAnswer(null); setAskApproval(null); setAskApprovalError(null); setAskApprovalId(null); }}>
+                      <button type="button" className="btn btn-sm" onClick={() => { setAskFile(f); setAskMode("summarize"); setAskText(""); setAskAnswer(null); }}>
                         {t("common.ask")}
                       </button>
                       <button type="button" className="btn-link danger-link" onClick={() => setDeleteTarget(f)} disabled={removing === f.id}>
@@ -336,7 +295,7 @@ export default function FilesPage() {
                     </>
                   ) : (
                     <>
-                      <button type="button" className="btn btn-sm" onClick={() => { setAskFile(f); setAskMode("summarize"); setAskText(""); setAskAnswer(null); setAskApproval(null); setAskApprovalError(null); setAskApprovalId(null); }}>
+                      <button type="button" className="btn btn-sm" onClick={() => { setAskFile(f); setAskMode("summarize"); setAskText(""); setAskAnswer(null); }}>
                         {t("common.ask")}
                       </button>
                       <button type="button" className="btn-link danger-link" onClick={() => setDeleteTarget(f)} disabled={removing === f.id}>
@@ -384,29 +343,18 @@ export default function FilesPage() {
                 {t("files.unreadable")}
               </div>
             )}
-            {askApproval && (
-              <ApprovalCard
-                approval={askApproval}
-                busy={askApprovalBusy}
-                error={askApprovalError}
-                onSend={() => { setAskApprovalBusy(true); void approveAsk(); }}
-                onDecline={() => { void declineAsk(); }}
-              />
-            )}
             {askAnswer && (
               <div className="card" style={{ marginTop: 10 }}>
                 <p className="tiny muted" style={{ marginBottom: 4 }}>{askAnswer.from}</p>
                 <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{askAnswer.text}</p>
               </div>
             )}
-            {!askApproval && (
               <div className="modal-actions">
                 <button type="button" className="btn" onClick={() => setAskFile(null)}>{t("common.close")}</button>
                 <button type="button" className="btn btn-primary" disabled={askBusy || askFile.status !== "parsed" || (askMode === "ask" && !askText.trim())} onClick={() => ask(askMode)}>
                   {askBusy ? t("common.working") : askMode === "summarize" ? t("files.summariseFile") : t("common.ask")}
                 </button>
               </div>
-            )}
           </div>
         </div>
       )}

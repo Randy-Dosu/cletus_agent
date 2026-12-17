@@ -22,7 +22,7 @@ function Content() {
       <div className="card">
         <h3>{pageLabel("External processing", lang)}</h3>
         <p className="small">
-          {pageLabel("Chats, including sensitive content and recent conversation history, may be sent to your configured external AI provider without per-message approval. Other sensitive workflows still require approval. Detected passwords, API keys, tokens, cookies and private keys are blocked. Personal information may be redacted before sending.", lang)}{" "}</p>
+          {pageLabel("AI requests, including chat, research and study materials, may be sent to your configured external AI provider without per-request approval. External actions such as sending email still require approval. Detected passwords, API keys, tokens, cookies and private keys are blocked. Personal information may be redacted before sending.", lang)}{" "}</p>
         <p className="small muted">
           {pageLabel("Content sent to an external provider leaves Cletus-controlled infrastructure and is processed under that provider&apos;s policies and contractual settings. Cletus governs what it sends but cannot guarantee provider handling beyond documented commitments.", lang)}{" "}</p>
       </div>

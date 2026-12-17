@@ -211,8 +211,8 @@ describe("Phase 9 — collaboration and policy simulation", () => {
 
     const sensitiveSim = await simulatePolicy(store, actor.workspaceId, { text: "Email me at alice@example.com about the contract", provider: "openai" }, { LLM_ALLOWED_PROVIDERS: "openai", OPENAI_API_KEY: "sk-dummy-key-for-provider-allowlist" });
     expect(sensitiveSim.classification).not.toBe("public");
-    expect(sensitiveSim.wouldRequireApproval).toBe(true);
-    expect(sensitiveSim.decision).toBe("approval_required");
+    expect(sensitiveSim.wouldRequireApproval).toBe(false);
+    expect(sensitiveSim.decision).toBe("auto_allowed");
     expect(sensitiveSim.wouldMinimise).toBe(true);
 
     const offlineSim = await simulatePolicy(store, actor.workspaceId, { text: "Hello there" }, {});

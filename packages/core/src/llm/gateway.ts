@@ -5,7 +5,6 @@ import { log, newCorrelationId } from "../logging";
 import { findSecrets, minimizeText } from "../secrets";
 import type { Store } from "../store";
 import type { Classification, LlmCallRecord, UsageLedgerEntry, Workspace, WorkspaceSettings } from "../types";
-import { consumeApproval, createApproval } from "../services/approval-service";
 import { recordAudit } from "../services/audit-service";
 import {
   buildProviders,
@@ -20,13 +19,9 @@ import {
  * The single LLM privacy gateway.
  * Every external model call MUST pass through runGateway().
  *
- * Policy `approve_sensitive`:
- *  - public/non-sensitive content → automatic to an owner-approved provider
- *  - direct chat replies           → send without a per-message approval
- *  - other sensitive content      → pause; create exact approval bound to action hash, actor, expiry
- *  - restricted secrets            → hard block (never sent, even if user approves)
- *  - unknown content               → treated as sensitive
- *  - fail closed if classification/policy/unapproved provider
+ * AI requests use the configured allowlisted provider without per-request approval.
+ * Restricted secrets are blocked, personal information is minimised, and budget,
+ * emergency-stop and provider allowlist controls remain enforced.
  */
 
 export interface GatewayActor {
@@ -170,7 +165,6 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
   }
   const provider = providers.get(providerId);
   if (!provider) throw new CletusError(ErrorCodes.NOT_IMPLEMENTED, `Provider "${providerId}" is not configured`, 400);
-  const providerIsOffline = Boolean(provider.offline);
   const workspaceModel = settings.defaultModel && provider.models.includes(settings.defaultModel) ? settings.defaultModel : null;
   const model = input.model || workspaceModel || provider.models[0];
 
@@ -223,94 +217,10 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
     log("warn", "llm.budget_warning", { workspaceId: input.actor.workspaceId, spend, budget, correlationId });
   }
 
-  // 7. Policy decision
-  let decision: GatewayDecision = "auto_allowed";
-  let approvalId: string | undefined;
-
-  const requiresApproval = input.purpose !== "chat.reply" && classification !== "public" && providerId !== "offline";
-
-  if (requiresApproval) {
-    const purpose = input.purpose;
-    const payloadHashParts = {
-      purpose,
-      provider: providerId,
-      model,
-      messages: minimizedMessages,
-      ...(input.conversationId ? { conversationId: input.conversationId } : {}),
-    };
-    if (!input.approvalId) {
-      return createApprovalOutcome();
-    }
-    // Verify the provided approval matches this exact request, actor and expiry.
-    try {
-      await consumeApproval(store, getSecret(env), input.approvalId, input.actor.id, {
-        purpose,
-        provider: providerId,
-        model,
-        payload: payloadHashParts,
-      });
-      decision = "approved";
-      approvalId = input.approvalId;
-    } catch (e) {
-      if (
-        e instanceof CletusError &&
-        (e.code === ErrorCodes.APPROVAL_REQUIRED ||
-          e.code === ErrorCodes.APPROVAL_INVALID ||
-          e.code === ErrorCodes.APPROVAL_CONSUMED ||
-          e.code === ErrorCodes.APPROVAL_EXPIRED ||
-          e.code === ErrorCodes.NOT_FOUND)
-      ) {
-        // No valid approval covers this exact request (missing, used, expired or changed):
-        // issue a fresh exact approval request instead of reusing anything.
-        return createApprovalOutcome(e.message);
-      }
-      throw e;
-    }
-  }
-
-  function createApprovalOutcome(extraReason?: string): Promise<GatewayApprovalRequired> {
-    const preview = minimizedJoined.slice(0, 600);
-    const payload = {
-      purpose: input.purpose,
-      provider: providerId,
-      model,
-      messages: minimizedMessages,
-      ...(input.conversationId ? { conversationId: input.conversationId } : {}),
-    };
-    return createApproval(store, getSecret(env), {
-      workspaceId: input.actor.workspaceId,
-      requesterId: input.actor.id,
-      kind: "llm_call",
-      purpose: input.purpose,
-      provider: providerId,
-      model,
-      riskLevel: "L3",
-      classification,
-      categories: cls.categories.length ? cls.categories : ["unknown_content"],
-      sourceItems: input.sourceItems?.length ? input.sourceItems : [`message:${input.conversationId ?? "new"}`],
-      preview,
-      uncertainty: providerIsOffline
-          ? "Offline provider — no disclosure"
-          : "Content leaves Cletus-controlled infrastructure and is processed under the provider's policies. Retention/training settings must be confirmed by the owner.",
-      payload,
-      taskId: input.taskId ?? null,
-      stepId: input.stepId ?? null,
-      conversationId: input.conversationId ?? null,
-      messageId: input.pendingMessageId ?? null,
-    }).then(async (approval) => {
-      await logCall(store, input, { provider: providerId, model, decision: "denied_policy", approvalId: approval.id, correlationId, errorCode: "approval_required", classification });
-      return {
-        ok: false as const,
-        decision: "approval_required" as const,
-        approvalId: approval.id,
-        classification,
-        categories: cls.categories.length ? cls.categories : ["unknown_content"],
-        preview,
-        reason: extraReason || "Sensitive content requires explicit one-time approval before external disclosure.",
-        correlationId,
-      };
-    });
-  }
+  // AI requests use the configured, allowlisted provider without an approval prompt.
+  // Secret blocking, minimisation, emergency stop and budget checks still apply.
+  const decision: GatewayDecision = "auto_allowed";
+  const approvalId: string | undefined = undefined;
 
   // 8. Execute through the provider
   let response: LlmResponse;
@@ -369,7 +279,7 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
     estimatedCostUsd: cost,
     correlationId,
     taskId: input.taskId ?? null,
-    approved: decision === "approved",
+    approved: false,
   });
   await store.insert<LlmCallRecord>("llm_calls", {
     id: newId("llc"),
@@ -396,9 +306,9 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
     workspaceId: input.actor.workspaceId,
     actorId: input.actor.id,
     actorType: input.actor.role === "agent" ? "agent" : "user",
-    action: decision === "approved" ? "llm.call_approved" : "llm.call_auto_allowed",
+    action: "llm.call_auto_allowed",
     targetType: "llm_call",
-    policyDecision: decision === "approved" ? "allowed" : "allowed",
+    policyDecision: "allowed",
     outcome: "success",
     correlationId,
     detail: { provider: providerId, model, purpose: input.purpose, classification, approvalId: approvalId ?? null },
@@ -426,12 +336,7 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
   };
 }
 
-function getSecret(env: ProviderEnv): string {
-  const s = env.CLETUS_APP_SECRET;
-  if (s && s.length >= 16) return s;
-  if ((env.CLETUS_MODE || "demo") === "demo") return "cletus-demo-mode-local-secret-not-for-production";
-  throw new CletusError(ErrorCodes.POLICY_UNAVAILABLE, "CLETUS_APP_SECRET is required to verify approvals", 503);
-}
+
 
 async function logCall(
   store: Store,

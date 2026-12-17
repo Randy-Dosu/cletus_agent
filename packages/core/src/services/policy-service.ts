@@ -8,7 +8,7 @@ import type { Classification, Workspace } from "../types";
 /**
  * Phase 9 — Policy simulation ("what would happen if I sent this?").
  * Mirrors the privacy gateway decision order without calling any provider or creating an approval:
- *   secret scan → classification → PII minimisation → provider allowlist → budget → approval requirement.
+ *   secret scan → classification → PII minimisation → provider allowlist → budget → decision.
  */
 
 export interface PolicySimulationInput {
@@ -78,20 +78,14 @@ export async function simulatePolicy(
   const workspace = await store.get<Workspace>("workspaces", workspaceId);
   const budgetUsd = workspace?.settings.monthlyBudgetUsd ?? Number(env.DEFAULT_MONTHLY_BUDGET_USD || 10);
   const spent = await getMonthlySpend(store, workspaceId, input.now ?? new Date());
-  const exhausted = spent >= budgetUsd;
+  const exhausted = budgetUsd > 0 && spent >= budgetUsd;
   if (exhausted) reasons.push(`Monthly budget exhausted ($${spent.toFixed(2)} / $${budgetUsd.toFixed(2)}).`);
 
-  // 6. Approval requirement: anything not public to a non-offline provider needs approval.
-  const wouldRequireApproval = cls.classification !== "public" && provider !== "offline";
-  if (wouldRequireApproval) reasons.push(`Classification is "${cls.classification}" and provider "${provider}" is external → approval required before disclosure.`);
-  if (provider === "offline") reasons.push("Offline mode: content never leaves the workspace, no approval needed.");
-  if (cls.classification === "public" && provider !== "offline") reasons.push("Content is public → auto-allowed.");
-
-  let decision: PolicySimulationResult["decision"];
-  if (restrictedSecretBlocked || !providerAllowed) decision = "blocked";
-  else if (exhausted) decision = "approval_required"; // budget pause behaves like a pause; surface as gated
-  else if (wouldRequireApproval) decision = "approval_required";
-  else decision = "auto_allowed";
+  // AI disclosure uses the configured provider without approval.
+  const wouldRequireApproval = false;
+  if (provider === "offline") reasons.push("Offline mode: content stays in the workspace.");
+  else reasons.push("AI requests use the configured provider without per-request approval.");
+  const decision: PolicySimulationResult["decision"] = restrictedSecretBlocked || !providerAllowed || exhausted ? "blocked" : "auto_allowed";
 
   return {
     provider,

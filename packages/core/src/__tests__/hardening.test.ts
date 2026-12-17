@@ -5,10 +5,11 @@ import {
   RateLimiter,
   authRateLimiter,
   consumeApproval,
+  createApproval,
+  approveApproval,
   createBackup,
   createConversation,
   deleteConversation,
-  getMonthlySpend,
   login,
   loginLockState,
   recordLoginFailure,
@@ -130,16 +131,15 @@ describe("Phase 10 — retention, backup/restore, quota", () => {
 
   it("approval expiry and consumed approvals are rejected (regression gate)", async () => {
     const { store, actor } = await setup();
-    const conv = await createConversation(store, actor, { title: "Chat" });
-    const out = await runGateway(
-      store,
-      { actor, purpose: "chat", conversationId: conv.id, messages: [{ role: "user", content: "My IBAN is DE89370400440532013000 please check" }] },
-      { env: { LLM_ALLOWED_PROVIDERS: "openai", OPENAI_API_KEY: "sk-dummy", OPENAI_MODEL: "gpt-4o-mini" } },
-    );
-    expect(out.ok).toBe(false);
-    if (out.ok) return;
-    await expect(consumeApproval(store, SECRET, out.approvalId, actor.id, {})).rejects.toBeTruthy();
-    const spend = await getMonthlySpend(store, actor.workspaceId);
-    expect(spend).toBeGreaterThanOrEqual(0);
+    const make = (ttlMinutes = 15) => createApproval(store, SECRET, { workspaceId: actor.workspaceId, requesterId: actor.id, kind: "tool_call", purpose: "send_email", provider: null, model: null, riskLevel: "L3", classification: "sensitive", categories: [], sourceItems: [], preview: "Send email", payload: { to: "recipient" }, ttlMinutes });
+    const approval = await make();
+    await approveApproval(store, SECRET, approval.id, actor.id);
+    await expect(consumeApproval(store, SECRET, approval.id, actor.id, { payload: { to: "other" } })).rejects.toMatchObject({ code: ErrorCodes.APPROVAL_INVALID });
+    await consumeApproval(store, SECRET, approval.id, actor.id, { payload: { to: "recipient" } });
+    await expect(consumeApproval(store, SECRET, approval.id, actor.id, {})).rejects.toMatchObject({ code: ErrorCodes.APPROVAL_CONSUMED });
+    const expired = await make();
+    await approveApproval(store, SECRET, expired.id, actor.id);
+    await store.update<import("../types").Approval>("approvals", expired.id, { expiresAt: "2000-01-01T00:00:00.000Z" });
+    await expect(consumeApproval(store, SECRET, expired.id, actor.id, {})).rejects.toMatchObject({ code: ErrorCodes.APPROVAL_EXPIRED });
   });
 });
