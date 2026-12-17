@@ -3,6 +3,7 @@ import type { Classification } from "../types";
 export interface LlmMessage {
   role: "system" | "user" | "assistant";
   content: string;
+  image?: { mediaType: "image/png" | "image/jpeg" | "image/webp"; data: string };
 }
 
 export interface LlmRequest {
@@ -61,6 +62,7 @@ export class OfflineProvider implements LlmProvider {
   readonly models = ["cletus-local-1"];
 
   async chat(req: LlmRequest): Promise<LlmResponse> {
+    if (req.messages.some((m) => m.image)) throw new Error("Image review is unavailable in offline demo mode");
     const lastUser = [...req.messages].reverse().find((m) => m.role === "user");
     const prompt = lastUser?.content?.trim() || "";
     const lower = prompt.toLowerCase();
@@ -155,14 +157,17 @@ export class OpenAiCompatibleProvider implements LlmProvider {
       },
       body: JSON.stringify({
         model: req.model || this.models[0],
-        messages,
+        messages: messages.map((m) => m.image ? {
+          role: m.role,
+          content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: `data:${m.image.mediaType};base64,${m.image.data}` } }],
+        } : { role: m.role, content: m.content }),
         temperature: req.temperature ?? 0.3,
         max_tokens: req.maxTokens ?? 1200,
       }),
     });
     if (!res.ok) {
       const text = await res.text().catch(() => "");
-      throw new Error(`provider ${this.id} failed: ${res.status} ${text.slice(0, 200)}`);
+      throw new Error(`provider ${this.id} failed: ${res.status}${messages.some((m) => m.image) ? "" : ` ${text.slice(0, 200)}`}`);
     }
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
@@ -201,7 +206,10 @@ export class AnthropicProvider implements LlmProvider {
   async chat(req: LlmRequest): Promise<LlmResponse> {
     const messages = windowMessages(req.messages);
     const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
-    const convo = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content }));
+    const convo = messages.filter((m) => m.role !== "system").map((m) => ({
+      role: m.role,
+      content: m.image ? [{ type: "text", text: m.content }, { type: "image", source: { type: "base64", media_type: m.image.mediaType, data: m.image.data } }] : m.content,
+    }));
     const res = await fetch(`${this.baseUrl}/messages`, {
       method: "POST",
       headers: {
@@ -219,7 +227,7 @@ export class AnthropicProvider implements LlmProvider {
     });
     if (!res.ok) {
       const text = await res.text().catch(() => "");
-      throw new Error(`provider anthropic failed: ${res.status} ${text.slice(0, 200)}`);
+      throw new Error(`provider anthropic failed: ${res.status}${messages.some((m) => m.image) ? "" : ` ${text.slice(0, 200)}`}`);
     }
     const data = (await res.json()) as {
       content?: Array<{ type: string; text?: string }>;

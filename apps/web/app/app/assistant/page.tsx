@@ -7,6 +7,7 @@ import {
   History,
   LoaderCircle,
   Mic,
+  Paperclip,
   Pause,
   Plus,
   SquarePen,
@@ -73,6 +74,9 @@ export default function ChatPage() {
   const { t, lang, announce, readAloud, spokenLang } = usePrefs();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [image, setImage] = useState<{ mediaType: "image/png" | "image/jpeg" | "image/webp"; data: string; name: string } | null>(null);
+  const [imageLoading, setImageLoading] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -135,6 +139,7 @@ export default function ChatPage() {
   }, []);
 
   const openConversation = useCallback(async (id: string) => {
+    setImage(null);
     setActiveId(id);
     setPendingApproval(null);
     setFailure(null);
@@ -253,6 +258,7 @@ export default function ChatPage() {
       return;
     }
     await loadConversations();
+    setImage(null);
     setActiveId(data.conversation.id);
     setMessages([]);
     setPendingApproval(null);
@@ -270,8 +276,9 @@ export default function ChatPage() {
   }
 
   async function sendText(text: string, reuseConversation = true) {
-    const content = text.trim();
-    if (!content || busy) return;
+    const attachment = image;
+    const content = text.trim() || (attachment ? (lang === "es" ? "Revisa esta imagen." : "Please review this image.") : "");
+    if (!content || busy || imageLoading) return;
     setBusy(true);
     setFailure(null);
     setApprovalError(null);
@@ -309,7 +316,7 @@ export default function ChatPage() {
       const res = await fetch(`/api/conversations/${convId}/messages`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, ...(attachment ? { image: { mediaType: attachment.mediaType, data: attachment.data } } : {}) }),
         signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
@@ -330,6 +337,7 @@ export default function ChatPage() {
         setBusy(false);
         return;
       }
+      if (attachment) setImage(null);
       if (data.status === "approval_required" && data.approval) {
         setPendingApproval(data.approval);
         announce(t("approvals.approvalNeeded"));
@@ -739,7 +747,30 @@ export default function ChatPage() {
         </div>
       )}
 
+      {image && <div className="card small" style={{ marginBottom: 8 }}>
+        <strong>{image.name}</strong> · {lang === "es" ? "La imagen se enviará al proveedor de IA; no se guarda para mensajes posteriores. La detección de secretos no analiza imágenes; no incluyas datos privados ni secretos." : "The image will be sent to your AI provider and is not retained for follow-up messages. Secret detection does not scan images; do not include private information or secrets."}
+        <button type="button" className="btn-link" onClick={() => setImage(null)} disabled={busy} style={{ marginLeft: 8 }}>{lang === "es" ? "Quitar" : "Remove"}</button>
+      </div>}
       <form className="composer" onSubmit={send}>
+        <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (!file) return;
+          if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024 || !file.size) {
+            setFailure({ kind: "generic", message: lang === "es" ? "Elige una imagen PNG, JPEG o WebP de hasta 2 MB." : "Choose a PNG, JPEG or WebP image of up to 2 MB." });
+            return;
+          }
+          setImageLoading(true);
+          const reader = new FileReader();
+          reader.onload = () => {
+            const data = typeof reader.result === "string" ? reader.result.split(",")[1] : "";
+            if (data) setImage({ mediaType: file.type as "image/png" | "image/jpeg" | "image/webp", data, name: file.name });
+            setImageLoading(false);
+          };
+          reader.onerror = () => { setImageLoading(false); setFailure({ kind: "generic", message: "Could not read image" }); };
+          reader.readAsDataURL(file);
+        }} />
+        <button type="button" className="icon-btn" disabled={busy || imageLoading} onClick={() => imageInputRef.current?.click()} aria-label={lang === "es" ? "Adjuntar imagen" : "Attach image"} title={lang === "es" ? "Adjuntar imagen" : "Attach image"}><Paperclip aria-hidden="true" /></button>
         <label htmlFor="chat-input" className="sr-only">{t("chat.placeholder")}</label>
         <textarea
           id="chat-input"
@@ -768,7 +799,7 @@ export default function ChatPage() {
             <Mic aria-hidden="true" />
           </button>
         )}
-        <button type="submit" className="composer-send" disabled={busy || (!input.trim() && dictation.state !== "review")}>
+        <button type="submit" className="composer-send" disabled={busy || imageLoading || (!input.trim() && !image && dictation.state !== "review")}>
           {t("common.send")}
         </button>
       </form>

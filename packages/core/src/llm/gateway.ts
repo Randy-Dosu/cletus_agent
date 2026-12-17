@@ -199,10 +199,13 @@ export async function runGateway(store: Store, input: GatewayInput, opts: Gatewa
   }
 
   // 5. Minimise (redact PII) and classify the minimised content.
-  const minimizedMessages: LlmMessage[] = input.messages.map((m) => ({ role: m.role, content: minimizeText(m.content).text }));
+  const minimizedMessages: LlmMessage[] = input.messages.map((m) => ({ role: m.role, content: minimizeText(m.content).text, ...(m.image ? { image: m.image } : {}) }));
+  if (minimizedMessages.some((m) => m.image) && input.purpose !== "chat.reply") {
+    throw new CletusError(ErrorCodes.VALIDATION, "Images are only supported for direct chat");
+  }
   const minimizedJoined = minimizedMessages.map((m) => m.content).join("\n");
   const cls = classifyContent(minimizedJoined);
-  let classification: Classification = cls.classification;
+  let classification: Classification = minimizedMessages.some((m) => m.image) ? "sensitive" : cls.classification;
   if (input.sourceClassification && input.sourceClassification !== "public") {
     // Derived content inherits the highest source classification.
     const rank = (c: Classification) => (c === "restricted_secret" ? 4 : c === "sensitive" ? 3 : c === "internal" ? 2 : 1);

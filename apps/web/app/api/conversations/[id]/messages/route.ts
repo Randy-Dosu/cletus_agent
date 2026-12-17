@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { resumeAfterApproval, sendMessage, listMessages, getConversationForActor, isCletusError, ErrorCodes } from "@cletus/core";
 import { getStore } from "@/lib/store";
-import { readJson, withApi } from "@/lib/http";
+import { withApi } from "@/lib/http";
 import { requirePermission } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,26 @@ export const GET = withApi(async (_req, _ctx, params) => {
 export const POST = withApi(async (req, _ctx, params) => {
   const { actor } = await requirePermission("chat.use");
   const store = getStore();
-  const body = await readJson<{ content?: string; approvalId?: string }>(req);
+  const length = Number(req.headers.get("content-length") || 0);
+  if (length > 3_000_000) return NextResponse.json({ error: { code: "validation_error", message: "Request is too large" } }, { status: 413 });
+  const reader = req.body?.getReader();
+  if (!reader) return NextResponse.json({ error: { code: "validation_error", message: "Request body is required" } }, { status: 400 });
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > 3_000_000) {
+      await reader.cancel();
+      return NextResponse.json({ error: { code: "validation_error", message: "Request is too large" } }, { status: 413 });
+    }
+    chunks.push(value);
+  }
+  let body: { content?: string; approvalId?: string; image?: { mediaType: "image/png" | "image/jpeg" | "image/webp"; data: string } };
+  try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { return NextResponse.json({ error: { code: "validation_error", message: "Request body must be valid JSON" } }, { status: 400 }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: { code: "validation_error", message: "Invalid request body" } }, { status: 400 });
 
   if (body.approvalId) {
     const out = await resumeAfterApproval(store, actor, body.approvalId);
@@ -30,12 +49,12 @@ export const POST = withApi(async (req, _ctx, params) => {
     });
   }
 
-  if (!body.content) {
+  if (typeof body.content !== "string" || !body.content.trim()) {
     return NextResponse.json({ error: { code: "validation_error", message: "content is required" } }, { status: 400 });
   }
 
   try {
-    const out = await sendMessage(store, actor, params.id, { content: body.content });
+    const out = await sendMessage(store, actor, params.id, { content: body.content, image: body.image });
     const messages = await listMessages(store, out.conversation.id);
     if (out.pendingApprovalId) {
       return NextResponse.json({

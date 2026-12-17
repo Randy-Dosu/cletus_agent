@@ -9,6 +9,8 @@ describe("assistant responses", () => {
     expect(html).toContain("<strong>Answer</strong>");
     expect(html).toContain("<li>One</li>");
     expect(html).toContain("<pre>");
+    expect(html).toContain("Copy code");
+    expect(html).toContain("Run in sandbox");
     expect(html).not.toContain("<img");
     expect(html).not.toContain("example.com/tracker");
   });

@@ -636,6 +636,8 @@ tr:last-child td { border-bottom: 0; }
 .chat-answer p, .chat-answer ul, .chat-answer ol, .chat-answer pre, .chat-answer blockquote { margin: 0 0 0.9em; }
 .chat-answer ul, .chat-answer ol { padding-left: 1.5em; }
 .chat-answer li + li { margin-top: 0.3em; }
+.chat-code-block { position: relative; }
+.chat-code-copy { position: absolute; top: 6px; right: 6px; z-index: 1; }
 .chat-answer pre { max-width: 100%; overflow-x: auto; padding: 12px; border-radius: 8px; background: var(--panel-2); white-space: pre; }
 .chat-answer code { font-size: 0.9em; }
 .chat-answer :not(pre) > code { padding: 0.1em 0.25em; border-radius: 4px; background: var(--panel-2); }
