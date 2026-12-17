@@ -33,7 +33,6 @@ export const AGENT_ROLES: AgentDefinition[] = [
   { role: "document", label: "Document", description: "Reads, summarizes and drafts documents.", defaultScopes: [Permission.FILES_READ, Permission.FILES_WRITE], routingKeywords: ["document", "summarize", "draft", "pdf", "docx", "resume"], maxAutonomousRisk: "L2" },
   { role: "file_knowledge", label: "File & knowledge", description: "Retrieves authorized file content with citations.", defaultScopes: [Permission.FILES_READ, Permission.MEMORY_READ], routingKeywords: ["file", "find", "knowledge", "search", "buscar"], maxAutonomousRisk: "L2" },
   { role: "desktop_operator", label: "Desktop operator", description: "Requests scoped operations from the local Windows agent.", defaultScopes: [Permission.DEVICES_MANAGE], routingKeywords: ["desktop", "windows", "agent", "pc", "launch"], maxAutonomousRisk: "L2" },
-  { role: "developer", label: "Developer", description: "Code edits and tests in approved workspaces; push/deploy require approval.", defaultScopes: [Permission.FILES_READ, Permission.FILES_WRITE, Permission.FILES_READ, Permission.TASKS_READ], routingKeywords: ["code", "test", "bug", "refactor", "develop", "deploy", "push"], maxAutonomousRisk: "L2" },
   { role: "communication", label: "Communication", description: "Drafts and, after approval, sends via approved connectors.", defaultScopes: [Permission.EMAIL_READ, Permission.EMAIL_WRITE, Permission.GITHUB_WRITE, Permission.CALENDAR_WRITE], routingKeywords: ["email", "send", "reply", "comment", "post", "correo"], maxAutonomousRisk: "L2" },
   { role: "audio", label: "Audio", description: "Transcription, synthesis, summaries and authorized voice use.", defaultScopes: [Permission.VOICE_USE], routingKeywords: ["voice", "transcribe", "speak", "audio", "voz"], maxAutonomousRisk: "L2" },
   { role: "integration", label: "Integration", description: "Connector read workflows; writes stay approval-gated.", defaultScopes: [Permission.CALENDAR_READ, Permission.EMAIL_READ, Permission.GITHUB_READ, Permission.DRIVE_READ], routingKeywords: ["integration", "connector", "drive", "github", "gmail"], maxAutonomousRisk: "L2" },
@@ -101,7 +100,7 @@ export async function registerAgent(
 
 export async function listAgents(store: Store, actor: { workspaceId: string; role: Role }): Promise<AgentRecord[]> {
   const all = await store.list<AgentRecord>("agents", { workspaceId: actor.workspaceId });
-  return all.filter((a) => !a.deletedAt);
+  return all.filter((a) => !a.deletedAt && a.role !== "developer");
 }
 
 export async function updateAgent(
@@ -143,6 +142,7 @@ export async function buildDelegation(
 ): Promise<AgentDelegation> {
   const agent = await store.get<AgentRecord>("agents", agentId);
   if (!agent || agent.deletedAt || agent.workspaceId !== parent.workspaceId) throw new CletusError(ErrorCodes.NOT_FOUND, "Agent not found", 404);
+  if (agent.role === "developer") throw new CletusError(ErrorCodes.FORBIDDEN, "Developer agents are no longer available", 403);
   if (agent.status !== "active") throw new CletusError(ErrorCodes.FORBIDDEN, "Agent is disabled", 403);
   const parentScopes = parent.role === "owner" ? [...Object.values(Permission)] : parent.permissions;
   const { effective, denied } = delegateScopes(parentScopes, agent.scopes);

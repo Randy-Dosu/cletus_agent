@@ -19,9 +19,7 @@
     "ci": "npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
-    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.10.2",
-    "jsdom": "^31.3.0",
     "react-test-renderer": "^19.1.10",
     "typescript": "5.9.3",
     "vitest": "^5.1.2"

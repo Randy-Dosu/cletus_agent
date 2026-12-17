@@ -126,7 +126,7 @@ export default function IntegrationsPage() {
               <div className="row mt-1">
                 <input
                   type="password"
-                  placeholder="GitHub connection credential (repository contents access)"
+                  placeholder="GitHub connection credential (issues access)"
                   value={tokens[c.id] || ""}
                   onChange={(e) => setTokens({ ...tokens, [c.id]: e.target.value })}
                 />

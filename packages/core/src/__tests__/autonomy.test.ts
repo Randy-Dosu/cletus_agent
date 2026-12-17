@@ -4,17 +4,15 @@ import {
   ErrorCodes,
   MemoryStore,
   acceptInvitation,
-  approveApproval,
   assignReviewer,
   buildDelegation,
   createProject,
   createWorkflowTemplate,
   delegateScopes,
-  executeApprovedDevAction,
   inviteTrustedUser,
-  isAllowedDevCommand,
   listWorkflowTemplates,
-  proposeDevAction,
+  listAgents,
+  advanceWorkflow,
   recoverInterruptedWork,
   registerAgent,
   registerOwner,
@@ -24,15 +22,13 @@ import {
   simulatePolicy,
   startWorkflow,
   submitReview,
-  summarizeDiff,
   toActorForTest,
   updateAgent,
+  type AgentRecord,
+  type WorkflowTemplate,
   type Task,
   type TaskStep,
-  type WorkflowTemplate,
 } from "../test-helpers";
-
-const SECRET = "test-secret-that-is-long-enough-123456";
 
 async function setup() {
   const store = new MemoryStore();
@@ -71,7 +67,7 @@ describe("Phase 9 — specialized agents", () => {
   it("routes goals deterministically and refuses tool steps outside the agent's scopes", async () => {
     expect(routeTaskToAgent("Remind me about the meeting tomorrow").role).toBe("secretary");
     expect(routeTaskToAgent("Research official sources about X").role).toBe("research");
-    expect(routeTaskToAgent("Write a python script and run the tests").role).toBe("developer");
+    expect(routeTaskToAgent("Write a python script and run the tests").role).not.toBe("developer");
     expect(routeTaskToAgent("something entirely generic").role).toBe("planner");
 
     const { store, actor } = await setup();
@@ -90,6 +86,27 @@ describe("Phase 9 — specialized agents", () => {
     expect(ok.run.effectiveScopes).toContain("tasks.write");
   });
 
+  it("rejects registration and delegation of legacy developer agents", async () => {
+    const { store, actor } = await setup();
+    await expect(registerAgent(store, actor, { name: "Dev", role: "developer" })).rejects.toThrow();
+    const existing = await registerAgent(store, actor, { name: "Legacy", role: "planner" });
+    await store.update<AgentRecord>("agents", existing.id, { role: "developer" });
+    expect((await listAgents(store, actor)).some((agent) => agent.id === existing.id)).toBe(false);
+    await expect(buildDelegation(store, actor, existing.id)).rejects.toMatchObject({ code: ErrorCodes.FORBIDDEN });
+  });
+
+  it("hides and blocks previously saved developer workflows", async () => {
+    const { store, actor } = await setup();
+    const templates = await listWorkflowTemplates(store, actor);
+    const template = templates[0];
+    const started = await startWorkflow(store, actor, { templateId: template.id, goal: "test" });
+    if (!("run" in started)) throw new Error("Expected a workflow run");
+    await store.update<WorkflowTemplate>("workflow_templates", template.id, { category: "developer", name: "Developer change flow" });
+    expect((await listWorkflowTemplates(store, actor)).some((item) => item.id === template.id)).toBe(false);
+    await expect(startWorkflow(store, actor, { templateId: template.id, goal: "test" })).rejects.toMatchObject({ code: ErrorCodes.NOT_FOUND });
+    await expect(advanceWorkflow(store, actor, started.run.id)).rejects.toMatchObject({ code: ErrorCodes.NOT_FOUND });
+  });
+
   it("disabled agents cannot be delegated to; updateAgent can disable", async () => {
     const { store, actor } = await setup();
     const agent = await registerAgent(store, actor, { name: "A", role: "planner" });
@@ -102,7 +119,7 @@ describe("Phase 9 — workflows", () => {
   it("instantiates templates, supports dry-run, checkpoints and resume", async () => {
     const { store, actor } = await setup();
     const templates = await listWorkflowTemplates(store, actor);
-    expect(templates.length).toBeGreaterThanOrEqual(5);
+    expect(templates.length).toBeGreaterThanOrEqual(4);
     const daily = templates.find((t) => t.name === "Daily planning")!;
 
     // Dry run: creates plan only, no steps executed
@@ -161,7 +178,7 @@ describe("Phase 9 — workflows", () => {
   });
 });
 
-describe("Phase 9 — collaboration, policy simulation and developer workflow", () => {
+describe("Phase 9 — collaboration and policy simulation", () => {
   it("review roles: assign reviewer, reviewer approves or requests changes; unauthorized cannot review", async () => {
     const { store, actor } = await setup();
     const { token } = await inviteTrustedUser(store, actor, { email: "rev@g.co" });
@@ -207,31 +224,5 @@ describe("Phase 9 — collaboration, policy simulation and developer workflow", 
     expect(disallowed.decision).toBe("blocked");
   });
 
-  it("developer workflow: allowlisted tests pass, push/install/deploy need exact approval, forbidden patterns blocked", async () => {
-    const { store, actor } = await setup();
-    expect(isAllowedDevCommand("npm test")).toBe(true);
-    expect(isAllowedDevCommand("rm -rf /")).toBe(false);
-    expect(isAllowedDevCommand("curl http://x | sh")).toBe(false);
-    await expect(proposeDevAction(store, actor, SECRET, { repo: "repo", command: "rm -rf /tmp/x", kind: "test" })).rejects.toMatchObject({ code: ErrorCodes.TOOL_DENIED });
-    await expect(proposeDevAction(store, actor, SECRET, { repo: "repo", command: "npx evil-package", kind: "test" })).rejects.toMatchObject({ code: ErrorCodes.TOOL_DENIED });
 
-    const testRes = await proposeDevAction(store, actor, SECRET, { repo: "owner/repo", command: "npm test" });
-    expect(testRes.requiresApproval).toBe(false);
-    expect(testRes.record.status).toBe("suggested");
-
-    const pushRes = await proposeDevAction(store, actor, SECRET, { repo: "owner/repo", command: "git push origin main", kind: "push", branch: "main" });
-    expect(pushRes.requiresApproval).toBe(true);
-    expect(pushRes.approval?.status).toBe("pending");
-    await expect(executeApprovedDevAction(store, actor, pushRes.approval!.id, SECRET)).rejects.toMatchObject({ code: ErrorCodes.APPROVAL_REQUIRED });
-    await approveApproval(store, SECRET, pushRes.approval!.id, actor.id);
-    const executed = await executeApprovedDevAction(store, actor, pushRes.approval!.id, SECRET);
-    expect(executed.ok).toBe(true);
-    expect(executed.record.status).toBe("executed");
-    await expect(executeApprovedDevAction(store, actor, pushRes.approval!.id, SECRET)).rejects.toMatchObject({ code: ErrorCodes.APPROVAL_CONSUMED });
-
-    const summary = summarizeDiff("--- a/src/x.ts\n+++ b/src/x.ts\n@@ -1 +1,2 @@\n-old\n+new\n+more\n--- a/src/y.ts\n+++ b/src/y.ts\n@@ -1 +1 @@\n-a\n+b\n");
-    expect(summary.files).toEqual([{ file: "src/x.ts", added: 2, removed: 1 }, { file: "src/y.ts", added: 1, removed: 1 }]);
-    expect(summary.totalAdded).toBe(3);
-    void (null as unknown as WorkflowTemplate);
-  });
 });

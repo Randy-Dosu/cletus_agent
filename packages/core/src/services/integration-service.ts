@@ -81,11 +81,11 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
   {
     id: "github",
     label: "GitHub",
-    description: "Read repositories and issues; approved writes can update files, comments and issues.",
+    description: "Read repositories and issues; write actions (comment, issue) require approval.",
     authType: "token",
     scopes: [
-      { scope: "repo:read", label: "Read repositories, contents and issues", access: "read" },
-      { scope: "repo:write", label: "Update repository files, create comments and issues", access: "write" },
+      { scope: "repo:read", label: "Read repositories and issues", access: "read" },
+      { scope: "repo:write", label: "Create comments and issues", access: "write" },
     ],
     apiDomains: ["api.github.com"],
   },

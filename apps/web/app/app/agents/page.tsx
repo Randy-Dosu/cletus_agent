@@ -3,7 +3,6 @@ import { pageLabel } from "@/lib/page-labels";
 import { uiLabel } from "@/lib/ui-labels";
 import { usePrefs } from "@/components/Prefs";
 import { useCallback, useEffect, useState } from "react";
-import { DevWorkflowPanel } from "./dev-panel";
 
 interface Role { role: string; label: string; description: string; defaultScopes: string[]; maxAutonomousRisk: string }
 interface AgentRow { id: string; name: string; role: string; scopes: string[]; status: string; lastRunAt?: string | null }
@@ -290,7 +289,6 @@ export default function AgentsPage() {
         </div>
       )}
 
-      <DevWorkflowPanel />
 
       <div className="card">
         <h3>{pageLabel("Decision-support reports", lang)}</h3>

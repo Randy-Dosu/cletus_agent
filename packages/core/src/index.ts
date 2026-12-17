@@ -40,7 +40,6 @@ export * from "./services/workflow-service";
 export * from "./services/agent-runtime";
 export * from "./services/policy-service";
 export * from "./services/collaboration-service";
-export * from "./services/developer-service";
 export * from "./services/decision-support-service";
 export * from "./services/hardening-service";
 export * from "./services/operations-service";

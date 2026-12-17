@@ -93,18 +93,6 @@ export const BUILTIN_WORKFLOWS: Array<Omit<WorkflowTemplate, "id" | "workspaceId
     ],
   },
   {
-    name: "Developer change flow",
-    description: "Plan, edit and test a change in an approved workspace. Push/deploy always need approval.",
-    category: "developer",
-    builtin: true,
-    budget: { timeBudgetSeconds: 2400, maxSteps: 10, maxLlmSteps: 5 },
-    steps: [
-      { title: "Plan the change", description: "Describe the files to touch and the test strategy.", kind: "llm", riskLevel: "L0" },
-      { title: "Run predefined tests", description: "Run the configured test suite (no installs).", kind: "manual", riskLevel: "L1", checkpoint: true },
-      { title: "Summarize diff", description: "Summarize what changed and what remains.", kind: "llm", riskLevel: "L0" },
-    ],
-  },
-  {
     name: "Decision support report",
     description: "Produce a structured report: assumptions, options, evidence, uncertainty.",
     category: "decision",
@@ -122,7 +110,7 @@ export const BUILTIN_WORKFLOWS: Array<Omit<WorkflowTemplate, "id" | "workspaceId
 export async function listWorkflowTemplates(store: Store, actor: { workspaceId: string }): Promise<WorkflowTemplate[]> {
   const ts = nowIso();
   const existingBuiltin = (await store.list<WorkflowTemplate>("workflow_templates", { workspaceId: actor.workspaceId })).filter((t) => !t.deletedAt);
-  const out: WorkflowTemplate[] = [...existingBuiltin];
+  const out: WorkflowTemplate[] = existingBuiltin.filter((t) => !(t.builtin && t.category === "developer"));
   for (const b of BUILTIN_WORKFLOWS) {
     if (existingBuiltin.some((t) => t.builtin && t.name === b.name)) continue;
     const tpl: WorkflowTemplate = {
@@ -213,7 +201,7 @@ export async function startWorkflow(
 ): Promise<WorkflowDryRunResult | { run: WorkflowRun; task: Task; steps: TaskStep[] }> {
   if (!can(actor, Permission.TASKS_WRITE)) throw new CletusError(ErrorCodes.FORBIDDEN, "Not permitted to start workflows", 403);
   const tpl = await store.get<WorkflowTemplate>("workflow_templates", input.templateId);
-  if (!tpl || tpl.deletedAt || tpl.workspaceId !== actor.workspaceId) throw new CletusError(ErrorCodes.NOT_FOUND, "Workflow template not found", 404);
+  if (!tpl || tpl.deletedAt || tpl.workspaceId !== actor.workspaceId || (tpl.builtin && tpl.category === "developer")) throw new CletusError(ErrorCodes.NOT_FOUND, "Workflow template not found", 404);
   const vars: Record<string, string> = { goal: input.goal, ...(input.variables || {}) };
   const plan = instantiateTemplate(tpl, vars);
 
@@ -259,7 +247,7 @@ export async function advanceWorkflow(
   let run = await store.get<WorkflowRun>("workflow_runs", runId);
   if (!run || run.deletedAt || run.workspaceId !== actor.workspaceId) throw new CletusError(ErrorCodes.NOT_FOUND, "Workflow run not found", 404);
   const tpl = template ?? (await store.get<WorkflowTemplate>("workflow_templates", run.templateId));
-  if (!tpl || tpl.deletedAt) throw new CletusError(ErrorCodes.NOT_FOUND, "Workflow template not found", 404);
+  if (!tpl || tpl.deletedAt || (tpl.builtin && tpl.category === "developer")) throw new CletusError(ErrorCodes.NOT_FOUND, "Workflow template not found", 404);
 
   if (run.deadlineAt && Date.now() > Date.parse(run.deadlineAt) && !["completed", "partially_completed", "failed", "cancelled"].includes(run.status)) {
     run = await store.update<WorkflowRun>("workflow_runs", run.id, { status: "budget_exceeded", result: "Time budget exceeded; resume to continue." });
