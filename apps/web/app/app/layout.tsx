@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
 
   const tools: NavItem[] = [
+    { href: "/app/prep", label: "Cletus Prep", icon: "library" },
     { href: "/app/library", label: "Library", icon: "library" },
     { href: "/app/memory", label: "Memory", icon: "memory" },
     { href: "/app/projects", label: "Projects", icon: "projects" },

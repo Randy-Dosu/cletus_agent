@@ -10,3 +10,5 @@ Run in order in the Supabase SQL editor (or `supabase db push`):
 All migrations are idempotent (`if not exists`, `drop policy if exists`). The app's Supabase store uses the service-role key server-side and mirrors `workspace_id`/`owner_id` columns for RLS; domain records are stored in `data` jsonb.
 
 Applied to the Cletus Supabase project (`abziopqkkroyavwdqcva`, eu-west-1) as migrations `cletus_0001_init` … `cletus_0004_operations`; verified after apply: 31 tables with RLS enabled and forced, 47 policies (public + storage), 5 private buckets.
+
+5. `0005_cletus_prep.sql` — private study activity, quizzes and attempts; direct client access is revoked.

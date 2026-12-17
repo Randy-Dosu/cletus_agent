@@ -536,7 +536,7 @@ export default function ChatPage() {
             {m.role === "assistant" && (
               <>
                 <div className="msg-meta">
-                  {m.provider ? `${m.provider}/${m.model || "model"}` : "Cletus"}
+                  Cletus
                   {m.approvalId ? ` · ${lang === "es" ? "aprobado por ti" : "approved by you"}` : ""}
                 </div>
                 <div className="msg-actions">

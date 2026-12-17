@@ -43,7 +43,7 @@ function toLine(a: PendingApprovalView, lang: "en" | "es"): string {
     return lang === "es" ? `Para: ${connector} · solo esta acción` : `To: ${connector} · this action only`;
   }
   const provider = p === "offline" ? (lang === "es" ? "modelo de demostración sin conexión" : "offline demo model") : p.charAt(0).toUpperCase() + p.slice(1);
-  const name = a.model ? `${provider} (${a.model})` : provider;
+  const name = provider;
   return lang === "es" ? `Para: ${name} · solo para esta solicitud` : `To: ${name} · for this request only`;
 }
 

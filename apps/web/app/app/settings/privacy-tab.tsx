@@ -56,7 +56,7 @@ export function PrivacyTab() {
       setError(data?.error?.message || "Could not change the provider");
       return;
     }
-    setMsg(lang === "es" ? `Proveedor permitido: ${p.label}${model ? ` · ${model}` : ""}` : `Allowed provider: ${p.label}${model ? ` · ${model}` : ""}`);
+    setMsg(lang === "es" ? `Proveedor permitido: ${p.label}` : `Allowed provider: ${p.label}`);
     setPickerOpen(false);
     load();
   }
@@ -130,8 +130,7 @@ export function PrivacyTab() {
   const currentProvider = me.workspace?.settings.defaultProvider
     ? allowed.find((p) => p.id === me.workspace?.settings.defaultProvider)
     : null;
-  const currentModel = me.workspace?.settings.defaultModel || null;
-  const currentLabel = currentProvider ? `${currentProvider.label}${currentModel ? ` · ${currentModel}` : ""}` : (lang === "es" ? "Predeterminado del propietario" : "Owner default");
+  const currentLabel = currentProvider ? currentProvider.label : (lang === "es" ? "Predeterminado del propietario" : "Owner default");
   const scheduledAt = me.user.deletionScheduledAt;
 
   return (
@@ -249,27 +248,13 @@ export function PrivacyTab() {
                     <button
                       type="button"
                       className="btn btn-sm btn-primary"
-                      disabled={choosing || (currentProvider?.id === p.id && !currentModel)}
-                      onClick={() => chooseProvider(p, p.models.length > 1 ? p.models[0] : null)}
+                      disabled={choosing || currentProvider?.id === p.id}
+                      onClick={() => chooseProvider(p, null)}
                     >
-                      {currentProvider?.id === p.id && !currentModel ? (lang === "es" ? "En uso" : "In use") : (lang === "es" ? "Usar" : "Use")}
+                      {currentProvider?.id === p.id ? (lang === "es" ? "En uso" : "In use") : (lang === "es" ? "Usar" : "Use")}
                     </button>
                   </div>
-                  {p.models.length > 1 && (
-                    <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-                      {p.models.map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          className={`pill${currentProvider?.id === p.id && currentModel === m ? " active" : ""}`}
-                          disabled={choosing}
-                          onClick={() => chooseProvider(p, m)}
-                        >
-                          {m}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+
                 </div>
               ))}
               {allowed.length === 0 && (

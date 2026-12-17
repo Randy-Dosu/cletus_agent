@@ -184,7 +184,7 @@ export default function ApprovalsPage() {
                   <dd>
                     {selected.purpose.startsWith("external.")
                       ? selected.provider === "gmail" ? "Gmail" : selected.provider === "calendar" ? "Google Calendar" : selected.provider === "github" ? "GitHub" : selected.provider
-                      : `${selected.provider === "offline" ? (lang === "es" ? "Modelo de demostración sin conexión" : "Offline demo model") : (selected.provider || "provider").replace(/^./, (c) => c.toUpperCase())}${selected.model ? ` · ${selected.model}` : ""}`}
+                      : `${selected.provider === "offline" ? (lang === "es" ? "Modelo de demostración sin conexión" : "Offline demo model") : (selected.provider || "provider").replace(/^./, (c) => c.toUpperCase())}`}
                   </dd>
                   <dt>{t("approvals.data")}</dt>
                   <dd>{approvalWhat(selected, lang)}</dd>

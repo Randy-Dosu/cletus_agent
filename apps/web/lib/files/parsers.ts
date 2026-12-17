@@ -84,6 +84,40 @@ export async function parseZipEntries(buf: Buffer): Promise<ExtractedPage[]> {
   return pages;
 }
 
+/** Parse only slide text; streamed decompression is capped and scripts/relationships are ignored. */
+export async function parsePptx(buf: Buffer): Promise<ExtractedPage[]> {
+  const JSZip = (await import("jszip")).default;
+  const { SaxesParser } = await import("saxes");
+  const zip = await JSZip.loadAsync(buf);
+  const entries = Object.values(zip.files);
+  if (entries.length > MAX_ARCHIVE_ENTRIES) throw new Error("Presentation has too many entries");
+  const slides = entries.filter((e) => !e.dir && /^ppt\/slides\/slide[1-9]\d*\.xml$/.test(e.name))
+    .sort((a, b) => Number(a.name.match(/slide(\d+)/)?.[1]) - Number(b.name.match(/slide(\d+)/)?.[1]));
+  if (!slides.length) throw new Error("No slides found in presentation");
+  let total = 0;
+  const pages: ExtractedPage[] = [];
+  for (const slide of slides) {
+    const xml = await new Promise<string>((resolve, reject) => {
+      let bytes = 0; const chunks: Uint8Array[] = [];
+      const stream = (slide as unknown as { internalStream(type: string): { on(event: string, callback: (...args: any[]) => void): any; pause(): void; resume(): void } }).internalStream("uint8array");
+      stream.on("data", (chunk: Uint8Array) => {
+        bytes += chunk.length; total += chunk.length;
+        if (bytes > 2_000_000 || total > MAX_ARCHIVE_UNCOMPRESSED_BYTES) { stream.pause(); reject(new Error("Presentation exceeds extraction limit")); return; }
+        chunks.push(chunk);
+      }).on("error", reject).on("end", () => resolve(Buffer.concat(chunks).toString("utf8"))).resume();
+    });
+    const parser = new SaxesParser({ xmlns: true });
+    let inText = false; const text: string[] = [];
+    parser.on("opentag", (tag) => { if (tag.local === "t" && tag.uri === "http://schemas.openxmlformats.org/drawingml/2006/main") inText = true; });
+    parser.on("text", (value) => { if (inText) text.push(value); });
+    parser.on("closetag", (tag) => { if (tag.local === "t") inText = false; });
+    parser.write(xml).close();
+    pages.push({ page: Number(slide.name.match(/slide(\d+)/)?.[1]), section: "slide", text: text.join(" ").trim() });
+  }
+  if (!pages.some((p) => p.text)) throw new Error("No selectable slide text found");
+  return pages;
+}
+
 export async function parseFile(kind: string, buf: Buffer, filename: string): Promise<ExtractedDocument> {
   let pages: ExtractedPage[];
   switch (kind) {
@@ -92,6 +126,9 @@ export async function parseFile(kind: string, buf: Buffer, filename: string): Pr
       break;
     case "docx":
       pages = await parseDocx(buf);
+      break;
+    case "pptx":
+      pages = await parsePptx(buf);
       break;
     case "csv":
       pages = await parseCsv(buf);

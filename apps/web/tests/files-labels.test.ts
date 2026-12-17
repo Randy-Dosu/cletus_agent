@@ -77,7 +77,7 @@ describe("Files page labels", () => {
   });
 
   it("only offers file extensions that the API supports", () => {
-    expect(page).toContain('const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.csv,.json,.zip"');
+    expect(page).toContain('const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.markdown,.csv,.json,.zip"');
     expect(translate("en", "files.dropSub")).toContain("10 MB per file");
   });
 });

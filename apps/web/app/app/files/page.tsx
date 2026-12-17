@@ -19,7 +19,7 @@ interface FileRow {
   createdAt: string;
 }
 
-const ACCEPT = ".pdf,.docx,.txt,.md,.markdown,.csv,.json,.zip";
+const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.markdown,.csv,.json,.zip";
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export default function FilesPage() {
@@ -188,7 +188,7 @@ export default function FilesPage() {
       setAskApprovalId(data.approvalId);
       setAskApproval({ id: data.approval.id, purpose: data.approval.purpose, provider: data.approval.provider, model: data.approval.model, expiresAt: data.approval.expiresAt, dataSummary: data.approval.dataSummary });
     } else if (data.status === "answered") {
-      setAskAnswer({ text: mode === "summarize" ? data.summary : data.answer, from: `${data.provider || "provider"}/${data.model || "model"}` });
+      setAskAnswer({ text: mode === "summarize" ? data.summary : data.answer, from: "Cletus" });
     }
   }
 
@@ -211,7 +211,7 @@ export default function FilesPage() {
     setAskApprovalBusy(false);
     setAskApproval(null);
     if (res.ok && data.status === "answered") {
-      setAskAnswer({ text: askMode === "summarize" ? data.summary : data.answer, from: `${data.provider || "provider"}/${data.model || "model"}` });
+      setAskAnswer({ text: askMode === "summarize" ? data.summary : data.answer, from: "Cletus" });
     } else if (!res.ok) {
       setAskApprovalError(t("files.completeFailed"));
     }

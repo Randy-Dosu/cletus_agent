@@ -17,12 +17,13 @@ export const MAX_EXTRACTED_CHARS = 200_000;
 export interface FileTypeSpec {
   mime: string;
   extensions: string[];
-  kind: "pdf" | "docx" | "text" | "csv" | "markdown" | "json" | "archive";
+  kind: "pdf" | "docx" | "pptx" | "text" | "csv" | "markdown" | "json" | "archive";
 }
 
 export const SUPPORTED_FILE_TYPES: FileTypeSpec[] = [
   { mime: "application/pdf", extensions: [".pdf"], kind: "pdf" },
   { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extensions: [".docx"], kind: "docx" },
+  { mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", extensions: [".pptx"], kind: "pptx" },
   { mime: "text/plain", extensions: [".txt"], kind: "text" },
   { mime: "text/markdown", extensions: [".md", ".markdown"], kind: "markdown" },
   { mime: "text/csv", extensions: [".csv"], kind: "csv" },
@@ -72,8 +73,8 @@ export function validateUpload(filename: string, size: number, buf: Uint8Array):
 
   const sig = detectSignature(buf);
   if (spec.kind === "pdf" && sig.kind !== "pdf") return { ok: false, reason: "File signature does not match PDF" };
-  if (spec.kind === "docx") {
-    if (sig.kind !== "archive") return { ok: false, reason: "File signature does not match DOCX (zip container expected)" };
+  if (spec.kind === "docx" || spec.kind === "pptx") {
+    if (sig.kind !== "archive") return { ok: false, reason: "File signature does not match Office document (zip container expected)" };
     // A .docx must contain word/document.xml — validated again by the parser.
   }
   if (spec.kind === "archive" && sig.kind !== "archive") return { ok: false, reason: "File signature does not match ZIP" };
@@ -81,7 +82,7 @@ export function validateUpload(filename: string, size: number, buf: Uint8Array):
     return { ok: false, reason: "Binary content in a text file is not allowed" };
   }
   if (spec.kind === "json" && sig.kind !== "json" && sig.kind !== "text") return { ok: false, reason: "File does not look like JSON" };
-  if (spec.mime !== "application/zip" && sig.kind === "archive" && spec.kind !== "docx") return { ok: false, reason: "Unexpected archive content" };
+  if (spec.mime !== "application/zip" && sig.kind === "archive" && spec.kind !== "docx" && spec.kind !== "pptx") return { ok: false, reason: "Unexpected archive content" };
   return { ok: true, kind: sig.kind === "unknown" ? spec.kind : sig.kind, mime: spec.mime, declaredKind: spec.kind };
 }
 

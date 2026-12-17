@@ -22,6 +22,9 @@ export const GET = withApi(async () => {
     ["voice_assets", { ownerId: user.id }],
     ["notifications", { ownerId: user.id }],
     ["projects", { ownerId: user.id }],
+    ["prep_quizzes", { ownerId: user.id }],
+    ["prep_attempts", { ownerId: user.id }],
+    ["prep_activity", { ownerId: user.id }],
   ];
   const data: Record<string, unknown> = {
     exportedAt: new Date().toISOString(),

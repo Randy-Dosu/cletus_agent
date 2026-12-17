@@ -73,6 +73,9 @@ const PRIVATE_COLLECTIONS: Collection[] = [
   "project_members",
   "dev_actions",
   "decision_reports",
+  "prep_quizzes",
+  "prep_attempts",
+  "prep_activity",
 ];
 
 /**

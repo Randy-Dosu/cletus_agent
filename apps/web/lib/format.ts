@@ -141,8 +141,8 @@ export function approvalRetention(provider: string | null, purpose: string, lang
     : `Set by ${provider || "the provider"}; confirm it in your provider account`;
 }
 
-export function providerLabel(provider: string | null, model: string | null): string {
+export function providerLabel(provider: string | null, _model: string | null): string {
   const p = provider || "provider";
   const pretty = p === "offline" ? "Offline demo model" : p.charAt(0).toUpperCase() + p.slice(1);
-  return model ? `${pretty} · ${model}` : pretty;
+  return pretty;
 }
