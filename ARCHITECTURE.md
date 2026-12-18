@@ -23,7 +23,7 @@ Optional desktop agent -> scoped outbound-polling device protocol
 
 Documents follow the Files upload, validation and parsing pipeline. Explicit attachment stores a bounded excerpt as a shared project note; the original remains in the uploader's private library. Notes and document excerpts, repository files and prior AI responses are treated as untrusted data, not instructions. Extracted content and research can be incomplete; source verification remains the user's responsibility.
 
-For software projects, explicit repository reviews use strict GitHub URL validation, outbound restrictions and limited GitHub API/file samples. Public repositories are read anonymously first. A private repository uses a workspace integration credential only when the requester owns that connection and has GitHub read permission. A shared AI reply can disclose repository information to project members.
+For software projects, explicit repository reviews use strict GitHub URL validation, outbound restrictions and limited GitHub API/file samples. An optional branch name is resolved to a commit SHA and the sampled files and commits are pinned to that SHA; issues and pull requests are repository-wide. The requester's own GitHub connection is used when available; otherwise public repositories are read anonymously. A private repository requires the requester's own connection and GitHub read permission. A shared AI reply can disclose repository information to project members.
 
 ## Live updates and monitoring
 

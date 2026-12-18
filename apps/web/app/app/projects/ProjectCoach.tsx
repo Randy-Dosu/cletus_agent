@@ -4,7 +4,7 @@ import { ChatAnswer } from "@/components/ChatAnswer";
 import { usePrefs } from "@/components/Prefs";
 
 type Note = { id: string; content: string; createdAt: string };
-type Turn = { id: string; question: string; answer: string; createdAt: string };
+type Turn = { id: string; question: string; answer: string; createdAt: string; reviewBranch?: string | null };
 
 export default function ProjectCoach({ projectId, onTaskAdded }: { projectId: string; onTaskAdded: () => void }) {
   const { lang } = usePrefs();
@@ -13,6 +13,7 @@ export default function ProjectCoach({ projectId, onTaskAdded }: { projectId: st
   const [repoUrl, setRepoUrl] = useState("");
   const [monitoring, setMonitoring] = useState(false);
   const [monitorGithub, setMonitorGithub] = useState(false);
+  const [reviewBranch, setReviewBranch] = useState("");
   const [includeRepository, setIncludeRepository] = useState(false);
   const [latestCheckin, setLatestCheckin] = useState<{ body: string; createdAt: string } | null>(null);
   const [notice, setNotice] = useState("");
@@ -72,15 +73,21 @@ export default function ProjectCoach({ projectId, onTaskAdded }: { projectId: st
     try {
       const res = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...payload }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error?.message || "Could not complete request");
+      if (!res.ok) throw new Error((data?.error?.message || "Could not complete request") + (data?.error?.correlationId ? ` (Reference: ${data.error.correlationId})` : ""));
       return data;
     } catch (err) { setError(err instanceof Error ? err.message : "Could not complete request"); return null; }
     finally { setBusy(false); }
   }
   async function ask(e: React.FormEvent) {
     e.preventDefault(); const text = question.trim(); if (!text) return;
-    const result = await send("supervise", { content: text, language: lang, includeRepository });
-    if (result) { setQuestion(""); await load().catch((err) => setError(err.message)); }
+    const result = await send("supervise", { content: text, language: lang, includeRepository, branch: includeRepository ? reviewBranch : undefined });
+    if (result?.turn) {
+      // Display the saved response immediately; invalidate any older in-flight refresh.
+      requestVersion.current++;
+      setTurns((old) => [...old.filter((turn) => turn.id !== result.turn.id), result.turn].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)).slice(-100));
+      setQuestion("");
+      void load().catch(() => undefined);
+    }
   }
   async function configure(e: React.FormEvent) {
     e.preventDefault(); setNotice("");
@@ -127,8 +134,9 @@ export default function ProjectCoach({ projectId, onTaskAdded }: { projectId: st
       <h3>{es ? "Piensa y planifica con Cletus" : "Think and plan with Cletus"}</h3>
       <p className="tiny muted" role="status">{refreshState === "connected" ? (es ? "Actualización automática cada 5 segundos mientras la página está visible." : "Updates refresh about every 5 seconds while this page is visible.") : refreshState === "denied" ? (es ? "Acceso perdido. Inicia sesión o comprueba tu acceso al proyecto." : "Project access lost. Sign in or check your project membership.") : (es ? "Conectando o reintentando…" : "Connecting or retrying; displayed information may be out of date…")}</p>
       <p className="muted small">{es ? "Pide ayuda con el alcance, los hitos, los riesgos o comentarios sobre tu trabajo." : "Ask for help shaping your idea, setting milestones, managing risks or reviewing your work."}</p>
-      {turns.length > 0 && <div className="project-chat" aria-live="polite">{turns.map((turn) => <div key={turn.id}><div className="project-message project-message-user"><strong>{es ? "Miembro del proyecto" : "Project member"}</strong><ChatAnswer content={turn.question} /></div><div className="project-message project-message-assistant"><strong>Cletus</strong><ChatAnswer content={turn.answer} /></div></div>)}</div>}
-      <form onSubmit={ask}>{projectKind === "software" && <><label className="project-repo-toggle"><input type="checkbox" checked={includeRepository} onChange={(e) => setIncludeRepository(e.target.checked)} /> {es ? "Incluir una revisión de GitHub" : "Include a GitHub review"}</label><p className="tiny muted">{es ? "En cada solicitud marcada, se leen actividad reciente y una muestra limitada de archivos para enviarlas al proveedor de IA. No hay seguimiento continuo." : "When checked, recent activity and a limited file sample are read and sent to your AI provider with each request. Daily checks are optional and configured separately."}</p><button type="button" className="btn btn-sm" onClick={() => { setQuestion("Review the repository, assess recent progress and risks, and suggest the next concrete steps. State exactly which files were reviewed and what you could not verify."); setIncludeRepository(true); }}>{es ? "Preparar revisión" : "Prepare repository review"}</button></>}<label htmlFor="project-question">{es ? "Pregunta a tu supervisor" : "Ask your supervisor"}</label><textarea id="project-question" required maxLength={8000} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={es ? "¿Qué debería hacer primero?" : "Help me break this project into milestones…"} /><p className="tiny muted">{es ? "Las conversaciones se guardan y comparten con los miembros del proyecto. El contexto puede enviarse al proveedor de IA." : "This conversation is saved and visible to project members; the latest 100 exchanges are shown. Project context may be sent to your AI provider; replies can disclose private repository content to project members."}</p><button className="btn btn-primary" disabled={busy || !canEdit || !question.trim()}>{busy ? (es ? "Procesando…" : "Working…") : (es ? "Pedir ayuda" : "Ask supervisor")}</button></form>
+      {turns.length > 0 && <div className="project-chat" aria-live="polite">{turns.map((turn) => <div key={turn.id}><div className="project-message project-message-user"><strong>{es ? "Miembro del proyecto" : "Project member"}</strong>{turn.reviewBranch != null && <p className="tiny muted">{es ? "Rama revisada" : "Review branch"}: {turn.reviewBranch === "" ? (es ? "predeterminada" : "default") : turn.reviewBranch}</p>}<ChatAnswer content={turn.question} /></div><div className="project-message project-message-assistant"><strong>Cletus</strong><ChatAnswer content={turn.answer} /></div></div>)}</div>}
+      {error && <div className="banner banner-danger" role="alert">{error}</div>}
+      <form onSubmit={ask}>{busy && <p className="small muted" role="status">{es ? "Trabajando; una revisión de GitHub puede tardar unos momentos." : "Working; a GitHub review may take a few moments. Your question is kept if it fails."}</p>}{projectKind === "software" && <><label className="project-repo-toggle"><input type="checkbox" checked={includeRepository} onChange={(e) => setIncludeRepository(e.target.checked)} /> {es ? "Incluir una revisión de GitHub" : "Include a GitHub review"}</label>{includeRepository && <><label htmlFor="review-branch">{es ? "Rama de GitHub (opcional)" : "GitHub branch to review (optional)"}</label><input id="review-branch" value={reviewBranch} onChange={(e) => setReviewBranch(e.target.value)} maxLength={200} placeholder="feature/my-branch" /><p className="tiny muted">{es ? "En blanco usa la rama predeterminada. Solo se revisa una muestra limitada; los issues y pull requests corresponden al repositorio completo." : "Leave blank for the default branch. Only a limited file sample is reviewed; issues and pull requests are repository-wide."}</p></>}<p className="tiny muted">{es ? "En cada solicitud marcada, se leen actividad reciente y una muestra limitada de archivos para enviarlas al proveedor de IA. No hay seguimiento continuo." : "When checked, recent activity and a limited file sample are read and sent to your AI provider with each request. Daily checks are optional and configured separately."}</p><button type="button" className="btn btn-sm" onClick={() => { setQuestion("Review the repository, assess recent progress and risks, and suggest the next concrete steps. State exactly which files were reviewed and what you could not verify."); setIncludeRepository(true); }}>{es ? "Preparar revisión" : "Prepare repository review"}</button></>}<label htmlFor="project-question">{es ? "Pregunta a tu supervisor" : "Ask your supervisor"}</label><textarea id="project-question" required maxLength={8000} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={es ? "¿Qué debería hacer primero?" : "Help me break this project into milestones…"} /><p className="tiny muted">{es ? "Las conversaciones se guardan y comparten con los miembros del proyecto. El contexto puede enviarse al proveedor de IA." : "This conversation is saved and visible to project members; the latest 100 exchanges are shown. Project context may be sent to your AI provider; replies can disclose private repository content to project members."}</p><button className="btn btn-primary" disabled={busy || !canEdit || !question.trim()}>{busy ? (es ? "Procesando…" : "Working…") : (es ? "Pedir ayuda" : "Ask supervisor")}</button></form>
     </section>
     <div className="project-side">
       <section className="card"><h3>{es ? "Tipo y repositorio" : "Project type & repository"}</h3>{canEdit ? <form onSubmit={configure}><label htmlFor="coach-project-kind">{es ? "Tipo de proyecto" : "Project type"}</label><select id="coach-project-kind" value={projectKind} onChange={(e) => { setProjectKind(e.target.value); setIncludeRepository(false); }}><option value="general">{es ? "General" : "General"}</option><option value="software">{es ? "Ingeniería de software" : "Software engineering"}</option></select>{projectKind === "software" && <><label htmlFor="coach-repo">{es ? "URL del repositorio de GitHub" : "GitHub repository URL"}</label><input id="coach-repo" type="url" required value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/owner/repository" /><p className="tiny muted">{es ? "Para repositorios privados, conecta tu GitHub en Integraciones. Solo el propietario de la conexión puede usarla para una revisión." : "For private repositories, connect your GitHub in Integrations. Only the connection owner can use it for a review."} <a href="/app/integrations">{es ? "Abrir Integraciones" : "Open Integrations"}</a></p></>}<button className="btn" disabled={busy}>{es ? "Guardar configuración" : "Save settings"}</button>{notice && <p role="status" className="small">{notice}</p>}</form> : <p className="small muted">{projectKind === "software" ? repoUrl || "No repository" : (es ? "Proyecto general" : "General project")}</p>}</section>
@@ -141,6 +149,6 @@ export default function ProjectCoach({ projectId, onTaskAdded }: { projectId: st
         {canEdit && <form onSubmit={addNote}><label htmlFor="project-note">{es ? "Nueva nota" : "Add a project note"}</label><textarea id="project-note" rows={3} maxLength={16000} required value={note} onChange={(e) => setNote(e.target.value)} /><button className="btn" disabled={busy || !note.trim()}>{es ? "Guardar nota" : "Save note"}</button></form>}
       </section>
     </div>
-    {error && <div className="banner banner-danger project-coach-error" role="alert">{error}</div>}
+
   </div>;
 }

@@ -19,13 +19,13 @@ export const GET = withApi(async (_req, _ctx, params) => {
 });
 export const POST = withApi(async (req, _ctx, params) => {
   const { actor } = await requirePermission(Permission.PROJECTS_READ);
-  const body = await readJson<{ action?: string; content?: unknown; title?: unknown; history?: unknown; language?: string; kind?: unknown; repoUrl?: unknown; includeRepository?: boolean; fileId?: unknown; enabled?: unknown; github?: unknown }>(req);
+  const body = await readJson<{ action?: string; content?: unknown; title?: unknown; history?: unknown; language?: string; kind?: unknown; repoUrl?: unknown; includeRepository?: boolean; fileId?: unknown; enabled?: unknown; github?: unknown; branch?: unknown }>(req);
   const store = getStore();
   if (body.action === "monitoring") return NextResponse.json({ ok: true, project: await setProjectMonitoring(store, actor, params.id, body.enabled, body.github) });
   if (body.action === "configure") return NextResponse.json({ ok: true, project: await configureProject(store, actor, params.id, body.kind, body.repoUrl) });
   if (body.action === "document") return NextResponse.json({ ok: true, note: await attachProjectDocument(store, actor, params.id, body.fileId) });
   if (body.action === "note") return NextResponse.json({ ok: true, note: await addProjectNote(store, actor, params.id, body.content) });
   if (body.action === "task") return NextResponse.json({ ok: true, ...(await addProjectTask(store, actor, params.id, body.title)) });
-  if (body.action === "supervise") return NextResponse.json({ ok: true, turn: await sendSupervisorTurn(store, actor, params.id, body.content, body.language === "es" ? "es" : "en", {}, body.includeRepository === true ? { secret: appSecret() } : undefined) });
+  if (body.action === "supervise") return NextResponse.json({ ok: true, turn: await sendSupervisorTurn(store, actor, params.id, body.content, body.language === "es" ? "es" : "en", {}, body.includeRepository === true ? { secret: appSecret(), branch: body.branch } : undefined) });
   return NextResponse.json({ error: { code: "validation_error", message: "Unsupported action" } }, { status: 400 });
 });

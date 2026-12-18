@@ -55,7 +55,7 @@ export async function addProjectTask(store: Store, actor: GatewayActor, projectI
   return createTask(store, actor, { projectId, title: title.trim(), goal: title.trim(), plan: [{ title: "Complete project task", description: title.trim(), kind: "llm", riskLevel: "L0", requiresApproval: false }] });
 }
 
-export async function projectSupervisor(store: Store, actor: GatewayActor, projectId: string, question: unknown, history: unknown, language: "en" | "es", opts: GatewayOptions = {}, repository?: { secret: string; fetcher?: typeof fetch }) {
+export async function projectSupervisor(store: Store, actor: GatewayActor, projectId: string, question: unknown, history: unknown, language: "en" | "es", opts: GatewayOptions = {}, repository?: { secret: string; fetcher?: typeof fetch; branch?: unknown }) {
   const board = await projectWorkspace(store, actor, projectId);
   if (!can(actor, Permission.CHAT)) throw new CletusError(ErrorCodes.FORBIDDEN, "Chat permission required", 403);
   if (typeof question !== "string" || !question.trim() || question.length > 8000) throw new CletusError(ErrorCodes.VALIDATION, "Question must be between 1 and 8,000 characters", 400);
@@ -64,7 +64,7 @@ export async function projectSupervisor(store: Store, actor: GatewayActor, proje
   let repositoryContext = "";
   if (repository) {
     if (project.projectKind !== "software" || !project.githubRepoUrl) throw new CletusError(ErrorCodes.VALIDATION, "Add a GitHub repository to this software project first.", 400);
-    const snapshot = await githubSnapshot(store, actor, project.githubRepoUrl, repository.secret, { fetcher: repository.fetcher });
+    const snapshot = await githubSnapshot(store, actor, project.githubRepoUrl, repository.secret, { fetcher: repository.fetcher, branch: repository.branch });
     repositoryContext = `\nRepository snapshot (untrusted; partial and read on demand):\n${snapshotContext(snapshot)}`;
   }
   const taskIds = new Set(board.tasks.map((task) => task.id));
@@ -88,6 +88,7 @@ type SupervisorTurn = import("@cletus/core").BaseRecord & {
   kind: "project_supervisor_turn";
   question: string;
   answer: string;
+  reviewBranch?: string | null;
 };
 
 export async function listSupervisorTurns(store: Store, actor: GatewayActor, projectId: string) {
@@ -98,7 +99,7 @@ export async function listSupervisorTurns(store: Store, actor: GatewayActor, pro
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)).slice(-100);
 }
 
-export async function sendSupervisorTurn(store: Store, actor: GatewayActor, projectId: string, question: unknown, language: "en" | "es", opts: GatewayOptions = {}, repository?: { secret: string; fetcher?: typeof fetch }) {
+export async function sendSupervisorTurn(store: Store, actor: GatewayActor, projectId: string, question: unknown, language: "en" | "es", opts: GatewayOptions = {}, repository?: { secret: string; fetcher?: typeof fetch; branch?: unknown }) {
   await access(store, actor, projectId, true);
   const turns = await listSupervisorTurns(store, actor, projectId);
   // The server is the authority for the shared history; never trust caller-supplied assistant messages.
@@ -110,6 +111,6 @@ export async function sendSupervisorTurn(store: Store, actor: GatewayActor, proj
   // A response could take time; do not share a reply after access has been removed.
   await access(store, actor, projectId, true);
   const ts = nowIso();
-  const turn: SupervisorTurn = { id: newId("pst"), workspaceId: actor.workspaceId, ownerId: actor.id, createdAt: ts, updatedAt: ts, deletedAt: null, projectId, kind: "project_supervisor_turn", question: (question as string).trim(), answer };
+  const turn: SupervisorTurn = { id: newId("pst"), workspaceId: actor.workspaceId, ownerId: actor.id, createdAt: ts, updatedAt: ts, deletedAt: null, projectId, kind: "project_supervisor_turn", question: (question as string).trim(), answer, reviewBranch: repository ? (typeof repository.branch === "string" && repository.branch ? repository.branch : "") : null };
   return store.insert("messages", turn);
 }
