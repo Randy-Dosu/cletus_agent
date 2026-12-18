@@ -1,3 +1,5 @@
+import { monitorProjects } from "@/lib/projects/monitoring";
+import { appSecret } from "@/lib/env";
 import { NextResponse } from "next/server";
 import { deliverDueNotifications, expireStaleApprovals, processReminders, processScheduledDeletions } from "@cletus/core";
 import { tickJobs } from "@/lib/jobs";
@@ -29,8 +31,9 @@ export const POST = withApi(async (req) => {
   const reminders = await processReminders(store, { now });
   const delivered = await deliverDueNotifications(store, { now });
   const expiredApprovals = await expireStaleApprovals(store);
+  const projectMonitoring = await monitorProjects(store, appSecret(), now);
   const deletions = await processScheduledDeletions(store, { now });
-  return NextResponse.json({ ok: true, ...result, reminders, notificationsDelivered: delivered.delivered, expiredApprovals, deletions });
+  return NextResponse.json({ ok: true, ...result, reminders, notificationsDelivered: delivered.delivered, expiredApprovals, projectMonitoring, deletions });
 });
 
 export const GET = POST;
