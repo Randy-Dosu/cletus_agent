@@ -8,7 +8,7 @@ import "./research.css";
 interface Source { id: string; finalUrl: string; title: string; domain: string }
 interface Blocked { url: string; reason: string }
 interface Injection { url: string; suspicious: boolean }
-interface Result { sources: Source[]; blocked: Blocked[]; injection: Injection[]; answer: string | null; discovery?: string }
+interface Result { summary?: string; sources: Source[]; blocked: Blocked[]; injection: Injection[]; answer: string | null; discovery?: string }
 
 export default function ResearchPage() {
   const { lang } = usePrefs();
@@ -59,7 +59,7 @@ export default function ResearchPage() {
       {error && <div className="banner banner-danger research-feedback" role="alert">{error}</div>}
       {result && <div className="research-results">
         {result.answer ? <section className="card research-answer"><div className="research-section-label"><Sparkles size={15} aria-hidden="true" /> {es ? "TU RESPUESTA" : "YOUR ANSWER"}</div><ChatAnswer content={result.answer} /></section>
-          : <div className="card research-empty">{es ? "No encontramos fuentes que pudiéramos consultar. Prueba otra pregunta o añade tus propias URL." : "We couldn’t retrieve any sources. Try another question or add your own URLs."}</div>}
+          : <div className="card research-empty">{es ? "No encontramos fuentes que pudiéramos consultar. Prueba otra pregunta o añade tus propias URL." : (result.summary || "We couldn’t retrieve any sources. Try another question or add your own URLs.")}</div>}
         {result.sources.length > 0 && <section className="card research-sources"><h2>{es ? "Fuentes" : "Sources"} <span>{result.sources.length}</span></h2>
           {result.sources.map((source, i) => <div className="research-source" key={source.id}>
             <span className="research-source-number">{i + 1}</span><div><a href={source.finalUrl} target="_blank" rel="noreferrer">{source.title} <ArrowUpRight size={14} aria-hidden="true" /></a><p>{source.domain}</p>

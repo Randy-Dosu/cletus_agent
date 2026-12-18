@@ -170,7 +170,7 @@ export async function fetchWithPolicy(rawUrl: string, opts: FetchPolicyOptions =
         signal: controller.signal,
         body: method === "GET" ? undefined : opts.body,
         headers: {
-          "user-agent": "CletusResearchBot/1.0 (+respects robots.txt)",
+          "user-agent": "CletusResearchBot/1.0 (https://cletusai.vercel.app; research source retrieval)",
           accept: "text/html,text/plain,application/json;q=0.8",
           ...(opts.body ? { "content-type": "application/json" } : {}),
           ...(opts.headers || {}),

@@ -30,6 +30,7 @@ describe("research web fallback", () => {
     const { store, actor } = await setup();
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("w/api.php")) return new Response(JSON.stringify({ query: { search: [] } }), { headers: { "content-type": "application/json" } });
       if (url.includes("lite.duckduckgo.com")) return new Response('<a class="result-link" href="https://public.example/">Page</a>', { headers: { "content-type": "text/html" } });
       if (url.includes("fail.example")) return new Response("missing", { status: 404, headers: { "content-type": "text/plain" } });
       return new Response("<p>A useful and sufficiently long public source about the history of energy.</p>", { headers: { "content-type": "text/html" } });
@@ -50,5 +51,36 @@ describe("research web fallback", () => {
     const secret = ["sk", "proj", "B".repeat(30)].join("-");
     await expect(searchWeb(`search ${secret}`, { fetcher })).rejects.toMatchObject({ code: ErrorCodes.RESTRICTED_SECRET_BLOCKED });
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("research discovery resilience", () => {
+  it("retries a shorter Wikipedia search and fetches its real source", async () => {
+    const { store, actor } = await setup();
+    const requests: string[] = [];
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/w/api.php") {
+        requests.push(url.searchParams.get("srsearch") || "");
+        return new Response(JSON.stringify({ query: { search: requests.length === 1 ? [] : [{ title: "Solar power" }] } }), { headers: { "content-type": "application/json" } });
+      }
+      return new Response("<title>Solar power</title><p>Solar power produces electricity from sunlight and is renewable energy.</p>", { headers: { "content-type": "text/html" } });
+    });
+    const result = await findResearchSources(store, actor, "solar power renewable energy economics policy Ghana", [], "en", { fetcher, fetchRobots: false });
+    expect(requests).toEqual(["solar power renewable energy economics policy Ghana", "solar power renewable energy economics"]);
+    expect(result.discovery).toBe("wikipedia");
+    expect(result.sources[0].excerpt).toContain("Solar power produces");
+  });
+
+  it("returns an actionable empty result when search services fail without losing blocked URLs", async () => {
+    const { store, actor } = await setup();
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes("fail.example")) return new Response("missing", { status: 404, headers: { "content-type": "text/plain" } });
+      return new Response("unavailable", { status: 503, headers: { "content-type": "text/plain" } });
+    });
+    const result = await findResearchSources(store, actor, "solar energy", ["https://fail.example/"], "en", { fetcher, fetchRobots: false });
+    expect(result.sources).toEqual([]);
+    expect(result.blocked).toHaveLength(1);
+    expect(result.summary).toContain("unavailable");
   });
 });
