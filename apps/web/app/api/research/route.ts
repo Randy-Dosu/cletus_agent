@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   CletusError,
   Permission,
+  ErrorCodes,
   detectPromptInjection,
 } from "@cletus/core";
 import { makeResearchQuery } from "@/lib/research/query";
@@ -47,7 +48,10 @@ export const POST = withApi(async (req) => {
     return NextResponse.json({ ok: true, query, sources: result.sources, blocked: result.blocked, injection, summary: result.summary, answer, approvalRequired: false, discovery: result.discovery });
   } catch (err) {
     if (err instanceof CletusError) {
-      return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
+      const message = err.code === ErrorCodes.RESTRICTED_SECRET_BLOCKED && err.message.includes("credit_card")
+        ? "A number in your question or the generated search query looks like a payment card number. Remove or rephrase any long numbers and try again. This can be a false match; no approval is needed."
+        : err.message;
+      return NextResponse.json({ error: { code: err.code, message } }, { status: err.status });
     }
     throw err;
   }
