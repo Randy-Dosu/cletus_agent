@@ -42,7 +42,7 @@ describe("Wikipedia source discovery", () => {
     const actor = await toActorForTest(store, owner.user.id);
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       const oversized = String(input).includes("oversized");
-      const content = "<p>Solar power is renewable energy and this is a useful source for the reader.</p>" + " ".repeat(oversized ? 8 * 1024 * 1024 : 3 * 1024 * 1024);
+      const content = "<p>Solar power is renewable energy and this is a useful source for the reader.</p>" + " ".repeat(oversized ? 16 * 1024 * 1024 : 9 * 1024 * 1024);
       return new Response(content, { headers: { "content-type": "text/html" } });
     });
     const result = await researchUrls(store, actor, { query: "solar power", urls: ["https://example.com/large", "https://example.com/oversized"] }, { fetcher, fetchRobots: false });

@@ -95,7 +95,7 @@ export function parseRobots(robotsTxt: string, path: string): boolean {
 }
 
 /** Maximum response body for each research source (robots and search have separate limits). */
-export const MAX_RESEARCH_SOURCE_BYTES = 8 * 1024 * 1024;
+export const MAX_RESEARCH_SOURCE_BYTES = 16 * 1024 * 1024;
 
 export interface ResearchOptions extends FetchPolicyOptions {
   fetchRobots?: boolean;
