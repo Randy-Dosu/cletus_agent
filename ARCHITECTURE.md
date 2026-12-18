@@ -17,6 +17,10 @@ Optional desktop agent -> scoped outbound-polling device protocol
 
 `apps/web` contains UI, APIs and server adapters. `packages/core` contains domain services, permissions, integration adapters and the AI gateway. `packages/db/migrations` defines document tables and policies. The Supabase adapter keeps domain fields in each row's `data` JSONB and mirrors workspace/owner columns; the service-role key is server-only. The app must enforce authorization because the service role bypasses RLS. Demo JSON storage is not equivalent to a production database or a multi-instance queue.
 
+## Optional Cloudflare edge proxy
+
+`apps/edge-worker` contains a separately deployable Cloudflare Worker, currently prepared only; Vercel remains the live origin and no Worker route is configured. It proxies requests to an explicitly configured HTTPS Vercel hostname and uses the Workers Cache API only for eligible public, immutable `/_next/static/` assets. Cookie/authorization-bearing, dynamic, range, conditional, query-string and write requests bypass shared caching and receive `private, no-store`. The Worker checks origin response headers before caching, limits edge TTL, and does not implement authentication, AI or project monitoring. Review the deployment and staging checklist in `apps/edge-worker/README.md` before routing production traffic; OAuth and session behavior on a new hostname is unverified.
+
 ## Project and supervisor flow
 
 `/app/projects` loads project membership, notes, tasks and supervisor turns through authenticated API routes. Project access checks are server-side; project members can read shared content, while changes require an owner/editor with applicable permissions. A supervisor request loads the latest bounded server-side history and project context, runs the privacy gateway, then saves a question/answer turn for project members. Failed requests are not saved. The latest 100 turns are returned to the UI; only the last four are sent as conversation context. Concurrent questions can be answered against different snapshots of history. Existing project conversations are separate from personal chat conversations.

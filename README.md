@@ -23,6 +23,7 @@ Conversation and project context can include sensitive information. Share only w
 - `packages/core` — domain services, permissions, AI gateway, integrations and job logic.
 - `packages/db/migrations` — Supabase document tables, RLS, storage and Prep schema.
 - `apps/desktop-agent` — scoped desktop-agent prototype, not a packaged production desktop app.
+- `apps/edge-worker` — optional Cloudflare reverse proxy with conservative static-asset caching; prepared but not deployed or routed.
 - `ARCHITECTURE.md` — current data flows and operational limitations; `docs/IMPLEMENTATION_STATUS.md` includes historical phase information.
 
 ## Local development
