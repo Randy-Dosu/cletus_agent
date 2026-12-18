@@ -81,3 +81,34 @@ export async function projectSupervisor(store: Store, actor: GatewayActor, proje
   if (!result.ok) throw new CletusError(ErrorCodes.INTERNAL, "Project guidance could not be completed", 502);
   return result.response.content;
 }
+
+/** Shared supervisor turns live separately from ordinary private chat conversations. */
+type SupervisorTurn = import("@cletus/core").BaseRecord & {
+  projectId: string;
+  kind: "project_supervisor_turn";
+  question: string;
+  answer: string;
+};
+
+export async function listSupervisorTurns(store: Store, actor: GatewayActor, projectId: string) {
+  await access(store, actor, projectId);
+  return (await store.list<SupervisorTurn>("messages", { workspaceId: actor.workspaceId, projectId, kind: "project_supervisor_turn" }))
+    .filter((turn) => !turn.deletedAt)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+}
+
+export async function sendSupervisorTurn(store: Store, actor: GatewayActor, projectId: string, question: unknown, language: "en" | "es", opts: GatewayOptions = {}, repository?: { secret: string; fetcher?: typeof fetch }) {
+  await access(store, actor, projectId, true);
+  const turns = await listSupervisorTurns(store, actor, projectId);
+  // The server is the authority for the shared history; never trust caller-supplied assistant messages.
+  const history = turns.slice(-4).flatMap((turn) => [
+    { role: "user", content: redactSecrets(turn.question).text.slice(0, 4000) },
+    { role: "assistant", content: redactSecrets(turn.answer).text.slice(0, 4000) },
+  ]);
+  const answer = await projectSupervisor(store, actor, projectId, question, history, language, opts, repository);
+  // A response could take time; do not share a reply after access has been removed.
+  await access(store, actor, projectId, true);
+  const ts = nowIso();
+  const turn: SupervisorTurn = { id: newId("pst"), workspaceId: actor.workspaceId, ownerId: actor.id, createdAt: ts, updatedAt: ts, deletedAt: null, projectId, kind: "project_supervisor_turn", question: (question as string).trim(), answer };
+  return store.insert("messages", turn);
+}

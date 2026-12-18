@@ -5,7 +5,7 @@ import { appSecret } from "@/lib/env";
 import { getStore } from "@/lib/store";
 import { readJson, withApi } from "@/lib/http";
 import { requirePermission } from "@/lib/session";
-import { addProjectNote, attachProjectDocument, addProjectTask, configureProject, projectSupervisor, projectWorkspace } from "@/lib/projects/workspace";
+import { addProjectNote, attachProjectDocument, addProjectTask, configureProject, listSupervisorTurns, sendSupervisorTurn, projectWorkspace } from "@/lib/projects/workspace";
 
 export const dynamic = "force-dynamic";
 export const GET = withApi(async (_req, _ctx, params) => {
@@ -14,7 +14,8 @@ export const GET = withApi(async (_req, _ctx, params) => {
   const board = await projectWorkspace(store, actor, params.id);
   const checkins = (await store.list("notifications", { userId: actor.id, projectId: params.id }))
     .filter((n) => !n.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return NextResponse.json({ ...board, latestCheckin: checkins[0] || null });
+  const turns = await listSupervisorTurns(store, actor, params.id);
+  return NextResponse.json({ ...board, latestCheckin: checkins[0] || null, turns });
 });
 export const POST = withApi(async (req, _ctx, params) => {
   const { actor } = await requirePermission(Permission.PROJECTS_READ);
@@ -25,6 +26,6 @@ export const POST = withApi(async (req, _ctx, params) => {
   if (body.action === "document") return NextResponse.json({ ok: true, note: await attachProjectDocument(store, actor, params.id, body.fileId) });
   if (body.action === "note") return NextResponse.json({ ok: true, note: await addProjectNote(store, actor, params.id, body.content) });
   if (body.action === "task") return NextResponse.json({ ok: true, ...(await addProjectTask(store, actor, params.id, body.title)) });
-  if (body.action === "supervise") return NextResponse.json({ ok: true, answer: await projectSupervisor(store, actor, params.id, body.content, body.history ?? [], body.language === "es" ? "es" : "en", {}, body.includeRepository === true ? { secret: appSecret() } : undefined) });
+  if (body.action === "supervise") return NextResponse.json({ ok: true, turn: await sendSupervisorTurn(store, actor, params.id, body.content, body.language === "es" ? "es" : "en", {}, body.includeRepository === true ? { secret: appSecret() } : undefined) });
   return NextResponse.json({ error: { code: "validation_error", message: "Unsupported action" } }, { status: 400 });
 });

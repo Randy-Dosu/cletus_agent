@@ -61,6 +61,23 @@ export default function ProjectsPage() {
     setBoard(data);
   }
 
+  const openProjectId = board?.project.id;
+  useEffect(() => {
+    if (!openProjectId) return;
+    let cancelled = false;
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(openProjectId)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) setBoard((current) => current?.project.id === openProjectId ? data : current);
+      } catch { /* retry on next refresh */ }
+    };
+    const timer = window.setInterval(refresh, 5000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [openProjectId]);
+
   async function createProject(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
