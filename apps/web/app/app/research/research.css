@@ -35,3 +35,8 @@
 .research-empty { padding: 22px; line-height: 1.6; }
 .research-reset { margin-top: 14px; background: none; border: 0; padding: 6px 0; color: var(--primary); font: inherit; cursor: pointer; }
 .research-reset:disabled { opacity: .5; cursor: not-allowed; }
+
+.research-save { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.research-save label { font-weight:600; font-size:13px; }
+.research-save select { max-width: 100%; }
+.research-save p { flex-basis:100%; margin:0; }

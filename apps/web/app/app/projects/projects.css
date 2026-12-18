@@ -1,0 +1,14 @@
+.project-coach-grid { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(260px, 1fr); gap:16px; margin:18px 0; align-items:start; }
+.project-coach-grid .card { min-width:0; margin:0; }
+.project-side { display:grid; gap:16px; min-width:0; }
+.project-coach label, .project-side label { display:block; font-weight:700; margin:14px 0 8px; }
+.project-coach textarea, .project-side textarea, .project-side input { width:100%; }
+.project-side form button { margin-top:10px; }
+.project-chat { display:grid; gap:12px; max-height:550px; overflow-y:auto; margin:20px 0; }
+.project-message { padding:14px; border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere; }
+.project-message-user { background:var(--primary-soft); color:var(--primary-soft-ink); }
+.project-note { border-top:1px solid var(--line); padding:12px 0; }
+.project-note summary { cursor:pointer; font-weight:600; overflow-wrap:anywhere; }
+.project-note pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:13px; }
+.project-coach-error { grid-column:1/-1; }
+@media(max-width:700px) { .project-coach-grid { grid-template-columns:minmax(0,1fr); } }

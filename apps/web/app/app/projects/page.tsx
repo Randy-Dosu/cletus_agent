@@ -1,4 +1,6 @@
 "use client";
+import ProjectCoach from "./ProjectCoach";
+import "./projects.css";
 import { pageLabel } from "@/lib/page-labels";
 import { uiLabel } from "@/lib/ui-labels";
 import { usePrefs } from "@/components/Prefs";
@@ -72,10 +74,15 @@ export default function ProjectsPage() {
   }
 
   async function moveTask(taskId: string, status: string) {
-    await fetch(`/api/tasks/${taskId}`, {
-      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }),
-    });
-    if (board) openBoard(board.project.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/tasks/${taskId}`, {
+        method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || "Could not update task");
+      if (board) await openBoard(board.project.id);
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not update task"); }
   }
 
   const memberName = (id?: string | null) => {
@@ -89,7 +96,7 @@ export default function ProjectsPage() {
         <div>
           <div className="phase">{pageLabel("Projects", lang)}</div>
           <h1 className="page-title">{pageLabel("Projects", lang)}</h1>
-          <div className="page-sub">{pageLabel("Shared project boards. Tasks and memories inside a project are visible to project members; personal items stay private.", lang)}</div>
+          <div className="page-sub">{lang === "es" ? "Convierte una idea en un proyecto con un supervisor de IA, notas de investigación y un tablero de tareas. Las notas y tareas son visibles para los miembros del proyecto." : "Turn an idea into a project with a supportive AI supervisor, research notes and a shared task board. Project notes and tasks are visible to project members."}</div>
         </div>
         {board && <button className="btn btn-sm" onClick={() => setBoard(null)}>{pageLabel("← All projects", lang)}</button>}
       </div>
@@ -156,6 +163,8 @@ export default function ProjectsPage() {
             </div>
           </div>
 
+          <ProjectCoach key={board.project.id} projectId={board.project.id} onTaskAdded={() => openBoard(board.project.id)} />
+          <h3>{lang === "es" ? "Tablero de tareas" : "Task board"}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
             {COLUMNS.map((col) => {
               const tasks = board.tasks.filter((t) => (t.status || "draft") === col.key);
@@ -167,7 +176,7 @@ export default function ProjectsPage() {
                   </div>
                   {tasks.length === 0 && <div className="tiny muted">—</div>}
                   {tasks.map((t) => (
-                    <div key={t.id} style={{ border: "1px solid var(--border, #e2e8f0)", borderRadius: 8, padding: 8, marginBottom: 8, background: "#fff" }}>
+                    <div key={t.id} style={{ border: "1px solid var(--border, #e2e8f0)", borderRadius: 8, padding: 8, marginBottom: 8, background: "var(--surface, transparent)" }}>
                       <div className="small"><strong>{t.title}</strong></div>
                       <div className="tiny muted">
                         {t.dueAt ? `Due ${new Date(t.dueAt).toLocaleDateString()} · ` : ""}

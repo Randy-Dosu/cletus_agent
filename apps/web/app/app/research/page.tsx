@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowUpRight, Search, Sparkles } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
+import SaveToProject from "./SaveToProject";
 import { ChatAnswer } from "@/components/ChatAnswer";
 import "./research.css";
 
@@ -53,6 +54,7 @@ export default function ResearchPage() {
           <h2 className="research-turn-question">{question}</h2>
           {result.answer ? <section className="card research-answer"><div className="research-section-label"><Sparkles size={15} aria-hidden="true" /> {es ? "TU RESPUESTA" : "YOUR ANSWER"}</div><ChatAnswer content={result.answer} /></section>
             : <div className="card research-empty">{es ? "No encontramos fuentes que pudiéramos consultar. Prueba otra pregunta o añade tus propias URL." : (result.summary || "We couldn’t retrieve any sources. Try another question or add your own URLs.")}</div>}
+          {result.answer && <SaveToProject question={question} answer={result.answer} sources={result.sources} />}
           {result.sources.length > 0 && <section className="card research-sources"><h2>{es ? "Fuentes" : "Sources"} <span>{result.sources.length}</span></h2>
             {result.sources.map((source, i) => <div className="research-source" key={source.id}>
               <span className="research-source-number">{i + 1}</span><div><a href={source.finalUrl} target="_blank" rel="noreferrer">{source.title} <ArrowUpRight size={14} aria-hidden="true" /></a><p>{source.domain}</p>
