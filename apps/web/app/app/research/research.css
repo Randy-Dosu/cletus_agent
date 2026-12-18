@@ -29,3 +29,9 @@
 .research-blocked { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .research-blocked li + li { margin-top: 6px; }
 @media (max-width: 600px) { .research-heading { margin-top: 8px; } .research-form, .research-answer, .research-sources { padding: 18px; } .research-form-footer { align-items: stretch; flex-direction: column; gap: 14px; } .research-submit { justify-content: center; } }
+.research-thread { display: grid; gap: 28px; margin-bottom: 24px; }
+.research-thread .research-results { margin-top: 0; }
+.research-turn-question { font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; margin: 0; }
+.research-empty { padding: 22px; line-height: 1.6; }
+.research-reset { margin-top: 14px; background: none; border: 0; padding: 6px 0; color: var(--primary); font: inherit; cursor: pointer; }
+.research-reset:disabled { opacity: .5; cursor: not-allowed; }
