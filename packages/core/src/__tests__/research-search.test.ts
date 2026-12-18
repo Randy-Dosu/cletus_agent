@@ -34,4 +34,22 @@ describe("Wikipedia source discovery", () => {
     expect(result.blocked).toHaveLength(1);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it("accepts larger research pages while keeping a bounded response size", async () => {
+    resetRateLimitsForTest();
+    const store = new MemoryStore();
+    const owner = await registerOwner(store, { email: "large@g.co", password: "VeryLongPass123", displayName: "Owner" }, { defaultBudgetUsd: 10 });
+    const actor = await toActorForTest(store, owner.user.id);
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      const oversized = String(input).includes("oversized");
+      const content = "<p>Solar power is renewable energy and this is a useful source for the reader.</p>" + " ".repeat(oversized ? 8 * 1024 * 1024 : 3 * 1024 * 1024);
+      return new Response(content, { headers: { "content-type": "text/html" } });
+    });
+    const result = await researchUrls(store, actor, { query: "solar power", urls: ["https://example.com/large", "https://example.com/oversized"] }, { fetcher, fetchRobots: false });
+    expect(result.sources).toHaveLength(1);
+    expect(result.sources[0].excerpt).toContain("Solar power");
+    expect(result.blocked).toHaveLength(1);
+    expect(result.blocked[0].reason).toContain("size limit");
+  });
+
 });

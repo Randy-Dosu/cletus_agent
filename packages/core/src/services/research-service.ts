@@ -94,6 +94,9 @@ export function parseRobots(robotsTxt: string, path: string): boolean {
   return true;
 }
 
+/** Maximum response body for each research source (robots and search have separate limits). */
+export const MAX_RESEARCH_SOURCE_BYTES = 8 * 1024 * 1024;
+
 export interface ResearchOptions extends FetchPolicyOptions {
   fetchRobots?: boolean;
   maxSources?: number;
@@ -164,7 +167,7 @@ export async function researchUrls(
         blocked.push({ url: raw, reason: "robots.txt disallows fetching this path" });
         continue;
       }
-      const res = await fetchWithPolicy(raw, { ...opts, allowedDomains: opts.allowedDomains });
+      const res = await fetchWithPolicy(raw, { ...opts, allowedDomains: opts.allowedDomains, maxBytes: opts.maxBytes ?? MAX_RESEARCH_SOURCE_BYTES });
       if (!res.ok) {
         blocked.push({ url: raw, reason: `Source returned HTTP ${res.status}` });
         continue;

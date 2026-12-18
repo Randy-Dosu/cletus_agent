@@ -58,7 +58,7 @@ export default function ResearchPage() {
             <label htmlFor="ru">{lang === "es" ? "URL de fuentes opcionales (una por línea, hasta 5)" : "Optional source URLs (one per line, up to 5)"}</label>
             <textarea id="ru" value={urls} onChange={(e) => setUrls(e.target.value)} placeholder={"https://example.com/article\nhttps://docs.example.org/guide"} />
           </div>
-          <p className="tiny muted">{lang === "es" ? "Si no proporcionas URL, tu pregunta se envía a Wikipedia para buscar artículos. No incluyas información privada." : "If you leave URLs blank, your question is sent to Wikipedia to find articles. Do not include private information."}</p>
+          <p className="tiny muted">{lang === "es" ? "Si no proporcionas URL, tu pregunta se envía a Wikipedia para buscar artículos. No incluyas información privada. Las páginas pueden tener hasta 8 MiB; las respuestas usan extractos, no el texto completo." : "If you leave URLs blank, your question is sent to Wikipedia to find articles. Do not include private information. Pages can be up to 8 MiB; answers use excerpts rather than the full page."}</p>
           <label className="small" style={{ display: "flex", gap: 6, alignItems: "center", fontWeight: 400, marginBottom: 10 }}>
             <input type="checkbox" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} style={{ width: "auto" }} />
             {lang === "es" ? "Crear una respuesta con citas (se envían las fuentes al proveedor de IA)" : "Create a cited answer (sources are sent to your AI provider)"}{" "}</label>

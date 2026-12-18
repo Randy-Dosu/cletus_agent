@@ -49,7 +49,7 @@ export const POST = withApi(async (req) => {
     let approvalRequired = false;
     let approvalId: string | undefined;
     if (body.summarize && result.sources.length > 0) {
-      // Gateway enforces classification/approval: research content is sensitive → external model needs approval.
+      // The gateway applies secret, provider and budget safeguards before sending excerpts.
       const context = result.sources.map((s, i) => isolateUntrustedContent(s.excerpt, `source-${i + 1}:${s.domain}`)).join("\n\n").slice(0, 10_000);
       const outcome = await runGateway(store, {
         actor,
