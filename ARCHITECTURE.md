@@ -1,31 +1,43 @@
-# Architecture
+# Cletus architecture — current implementation
 
-## Selected topology
-Windows desktop + web clients -> authenticated backend/API -> orchestrator and policy engine -> LLM gateway and tool gateway -> Supabase and approved integrations. A local Windows agent connects outbound to the backend to execute scoped PC tasks. Mobile is a later phase.
+This document describes the current code, not a guarantee that every integration has been verified in production. Older phase and product documents are historical plans and may conflict with the behavior below.
 
-## Components
-- Desktop UI: chat, voice, uploads, task board, approval inbox, settings and activity.
-- Web UI: core workflows using the same authorization model.
-- API/BFF: authentication, validation and server-side authorization.
-- Supabase: Auth, Postgres, private Storage, optional Realtime.
-- Orchestrator: task decomposition, agent dispatch, checkpoints and cancellation.
-- Policy engine: user/tenant permissions, data classification, risk and approval.
-- LLM gateway: provider allowlist, context minimization, secret detection, approval, quotas and audit.
-- Tool gateway: typed tools and connector adapters; agents cannot call tools directly.
-- Memory service: scoped retrieval, curation and user controls.
-- File pipeline: quarantine, validation, scanning, parsing, OCR, transcription and indexing.
-- Queue/workers: durable background jobs, retries and idempotency.
-- Windows agent: scoped filesystem/app/browser/developer operations.
-- Audit/observability: security events and metrics without raw secret payloads.
+## Topology
 
-## Local agent
-Agent initiates outbound TLS connection; no public inbound remote-control port. Register each device, use short-lived revocable credentials, integrity-protected commands, expiry and unique IDs. Run as standard user, not administrator. Local operations stop if agent disconnects.
+```text
+Browser (Next.js UI)
+  -> authenticated Next.js API routes / session + permission checks
+    -> @cletus/core domain services and AI/privacy gateway
+      -> JSON store in demo mode OR server-side Supabase PostgREST document store
+      -> private local / Supabase object storage for uploads
+      -> configured, allowlisted AI providers and approved external connectors
+Vercel cron -> authenticated /api/cron/tick -> jobs, reminders and daily project checks
+Optional desktop agent -> scoped outbound-polling device protocol
+```
 
-## Execution flow
-Request -> plan -> classify data -> authorize actor -> check tool scope -> assess risk -> approval if required -> execute -> verify result -> audit -> report.
+`apps/web` contains UI, APIs and server adapters. `packages/core` contains domain services, permissions, integration adapters and the AI gateway. `packages/db/migrations` defines document tables and policies. The Supabase adapter keeps domain fields in each row's `data` JSONB and mirrors workspace/owner columns; the service-role key is server-only. The app must enforce authorization because the service role bypasses RLS. Demo JSON storage is not equivalent to a production database or a multi-instance queue.
 
-## LLM flow
-Classify all context; minimize; block secrets; allow public/non-sensitive data to approved providers; pause for explicit approval for sensitive data; fail closed if classification/policy service is unavailable. Log metadata, not sensitive prompt content.
+## Project and supervisor flow
 
-## Cloud caveat
-Supabase is cloud infrastructure. This architecture does not mean data remains solely on the PC. Review provider region, subprocessors, retention, backups and contractual terms.
+`/app/projects` loads project membership, notes, tasks and supervisor turns through authenticated API routes. Project access checks are server-side; project members can read shared content, while changes require an owner/editor with applicable permissions. A supervisor request loads the latest bounded server-side history and project context, runs the privacy gateway, then saves a question/answer turn for project members. Failed requests are not saved. The latest 100 turns are returned to the UI; only the last four are sent as conversation context. Concurrent questions can be answered against different snapshots of history. Existing project conversations are separate from personal chat conversations.
+
+Documents follow the Files upload, validation and parsing pipeline. Explicit attachment stores a bounded excerpt as a shared project note; the original remains in the uploader's private library. Notes and document excerpts, repository files and prior AI responses are treated as untrusted data, not instructions. Extracted content and research can be incomplete; source verification remains the user's responsibility.
+
+For software projects, explicit repository reviews use strict GitHub URL validation, outbound restrictions and limited GitHub API/file samples. Public repositories are read anonymously first. A private repository uses a workspace integration credential only when the requester owns that connection and has GitHub read permission. A shared AI reply can disclose repository information to project members.
+
+## Live updates and monitoring
+
+The project board and workspace use authenticated browser polling approximately every five seconds while visible, plus a refresh on return to the tab. The workspace prevents overlapping/stale refreshes from replacing newer state and reports connection/access problems; editable drafts are not reinitialized by background refreshes. Polling is not instantaneous, can be delayed by network or browser scheduling, and does not run in background tabs. It is not a WebSocket, server-sent event stream, or Supabase Realtime subscription.
+
+An editor can opt in to a daily check-in, optionally including bounded GitHub activity. The cron worker rechecks the consenting user's active membership, project permissions and settings, then writes a personal in-app notification. The check does not call AI. It is not a durable event stream, full project history or instantaneous monitoring; it can miss events between samples. No GitHub webhook ingestion or automatic per-event AI supervision is currently implemented. A complete implementation needs verified webhook signatures, replay/idempotency protection, per-project consent, durable scheduling, retries, event ordering/rate limits, authorization rechecks, and explicit handling of cost and private-repository disclosure. The generic job worker currently does not provide cross-worker atomic claims; do not assume exactly-once processing.
+
+## Research, AI and external actions
+
+Research uses discovery, source retrieval and two AI passes to produce grounded answers; users can ask follow-up questions and explicitly save answers with sources to projects. Retrieval limits and availability apply. The AI gateway enforces actor permissions, provider allowlisting, secret checks, minimization, budget controls and audit. AI requests no longer require individual approvals. External actions remain subject to confirmation and policy. Never treat model output or untrusted fetched content as authorization to execute an action.
+
+## Operations and limitations
+
+- `apps/web/vercel.json` schedules the protected cron endpoint once daily. Local/demo cron must be invoked by a suitable scheduler if needed.
+- The Supabase adapter's generic `list` is bounded to 1,000 rows; the supervisor's recent-turn path uses a dedicated ordered query. Other large collections and the daily monitor require pagination/scalable scheduling before high-volume use.
+- Parsing is not an antivirus or complete malware-scanning solution. OCR and all file formats are not guaranteed.
+- Supabase/provider storage, retention, region and cost depend on the actual deployment. External security review and signed-in end-to-end testing remain necessary.

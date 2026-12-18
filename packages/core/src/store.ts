@@ -84,6 +84,8 @@ export interface Store {
   readonly kind: "json" | "supabase" | "memory";
   get<T extends BaseRecord = BaseRecord>(collection: Collection, id: string): Promise<T | null>;
   list<T extends BaseRecord = BaseRecord>(collection: Collection, filter?: Filter): Promise<T[]>;
+  /** Optional server-side newest-first query, used for bounded live views. */
+  listRecent?<T extends BaseRecord = BaseRecord>(collection: Collection, filter: Filter, limit: number): Promise<T[]>;
   insert<T extends BaseRecord = BaseRecord>(collection: Collection, record: T): Promise<T>;
   update<T extends BaseRecord = BaseRecord>(collection: Collection, id: string, patch: Partial<T>): Promise<T>;
   remove(collection: Collection, id: string): Promise<void>;

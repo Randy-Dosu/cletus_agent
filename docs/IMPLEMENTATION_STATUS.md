@@ -1,5 +1,7 @@
 # Cletus Implementation Status
 
+> Historical phase snapshot: some entries below are superseded. For current implemented behavior and known gaps, see [README](../README.md) and [Architecture](../ARCHITECTURE.md). In particular, AI requests no longer require per-request approval, voice cloning has been removed, and project refresh is polling rather than real-time event delivery.
+
 Tracks what is actually implemented in code per phase, with honest gaps. Spec documents remain the source of requirements.
 
 | Phase | Status | Notes |

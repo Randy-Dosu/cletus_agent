@@ -105,6 +105,13 @@ export class SupabaseStore implements Store {
     return (rows || []).map((r) => this.fromRow<T>(r));
   }
 
+  async listRecent<T extends BaseRecord = BaseRecord>(collection: Collection, filter: Filter, limit: number): Promise<T[]> {
+    const q = this.encodeFilter(filter);
+    const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+    const rows = (await this.request("GET", `${collection}?select=*${q ? `&${q}` : ""}&data->>deletedAt=is.null&order=created_at.desc,id.desc&limit=${safeLimit}`)) as Record<string, unknown>[];
+    return (rows || []).map((r) => this.fromRow<T>(r));
+  }
+
   async insert<T extends BaseRecord = BaseRecord>(collection: Collection, record: T): Promise<T> {
     const rows = (await this.request("POST", collection, this.toRow(record), { prefer: "return=representation" })) as Record<string, unknown>[];
     return this.fromRow<T>(rows[0]);

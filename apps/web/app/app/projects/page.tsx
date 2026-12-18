@@ -64,18 +64,27 @@ export default function ProjectsPage() {
   const openProjectId = board?.project.id;
   useEffect(() => {
     if (!openProjectId) return;
-    let cancelled = false;
+    let cancelled = false, pending = false;
     const refresh = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (pending || document.visibilityState !== "visible") return;
+      pending = true;
       try {
         const res = await fetch(`/api/projects/${encodeURIComponent(openProjectId)}`, { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (!cancelled && [401, 403, 404].includes(res.status)) {
+            setBoard((current) => current?.project.id === openProjectId ? null : current);
+            setError("Project access was lost. Sign in or check your project membership.");
+          }
+          return;
+        }
         const data = await res.json();
         if (!cancelled) setBoard((current) => current?.project.id === openProjectId ? data : current);
-      } catch { /* retry on next refresh */ }
+      } catch { /* retry on next refresh */ } finally { pending = false; }
     };
     const timer = window.setInterval(refresh, 5000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const onVisibility = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { cancelled = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisibility); };
   }, [openProjectId]);
 
   async function createProject(e: React.FormEvent) {

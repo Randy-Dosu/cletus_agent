@@ -92,9 +92,10 @@ type SupervisorTurn = import("@cletus/core").BaseRecord & {
 
 export async function listSupervisorTurns(store: Store, actor: GatewayActor, projectId: string) {
   await access(store, actor, projectId);
-  return (await store.list<SupervisorTurn>("messages", { workspaceId: actor.workspaceId, projectId, kind: "project_supervisor_turn" }))
-    .filter((turn) => !turn.deletedAt)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const filter = { workspaceId: actor.workspaceId, projectId, kind: "project_supervisor_turn" };
+  const turns = store.listRecent ? await store.listRecent<SupervisorTurn>("messages", filter, 100) : await store.list<SupervisorTurn>("messages", filter);
+  return turns.filter((turn) => !turn.deletedAt)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)).slice(-100);
 }
 
 export async function sendSupervisorTurn(store: Store, actor: GatewayActor, projectId: string, question: unknown, language: "en" | "es", opts: GatewayOptions = {}, repository?: { secret: string; fetcher?: typeof fetch }) {

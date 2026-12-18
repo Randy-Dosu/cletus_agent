@@ -35,3 +35,15 @@ describe("shared supervisor conversations", () => {
     await expect(listSupervisorTurns(store, { ...viewer, workspaceId: "other" }, project.id)).rejects.toThrow();
   });
 });
+
+it("returns the most recent 100 project turns in chronological order", async () => {
+  const { store, actor, project } = await setup();
+  for (let i = 0; i < 105; i++) {
+    const ts = new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString();
+    await store.insert("messages", { id: `turn-${i}`, workspaceId: actor.workspaceId, ownerId: actor.id, createdAt: ts, updatedAt: ts, deletedAt: null, projectId: project.id, kind: "project_supervisor_turn", question: `question ${i}`, answer: "answer" });
+  }
+  const turns = await listSupervisorTurns(store, actor, project.id);
+  expect(turns).toHaveLength(100);
+  expect(turns[0].question).toBe("question 5");
+  expect(turns[99].question).toBe("question 104");
+});
