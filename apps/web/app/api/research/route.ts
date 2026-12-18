@@ -4,6 +4,7 @@ import {
   Permission,
   detectPromptInjection,
 } from "@cletus/core";
+import { makeResearchQuery } from "@/lib/research/query";
 import { findResearchSources } from "@/lib/research/discovery";
 import { createResearchAnswer } from "@/lib/research/answer";
 import { getStore } from "@/lib/store";
@@ -31,15 +32,17 @@ export const POST = withApi(async (req) => {
   const body = await readJson<{ query?: string; urls?: string[]; summarize?: boolean; language?: "en" | "es" }>(req);
   const query = (body.query || "").trim();
   const urls = Array.isArray(body.urls) ? body.urls : [];
-  if (!query) return NextResponse.json({ error: { code: "validation_error", message: "query is required" } }, { status: 400 });
+  if (!query || query.length > 16_000) return NextResponse.json({ error: { code: "validation_error", message: "Question must be between 1 and 16,000 characters." } }, { status: 400 });
   const allowlist = (process.env.RESEARCH_ALLOWED_DOMAINS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const store = getStore();
   try {
-    const result = await findResearchSources(store, actor, query, urls, body.language === "es" ? "es" : "en", { allowedDomains: allowlist.length ? allowlist : undefined, store, workspaceId: actor.workspaceId, actorId: actor.id });
+    const language = body.language === "es" ? "es" : "en";
+    const searchQuery = await makeResearchQuery(store, actor, query, language);
+    const result = await findResearchSources(store, actor, searchQuery, urls, language, { allowedDomains: allowlist.length ? allowlist : undefined, store, workspaceId: actor.workspaceId, actorId: actor.id });
     const injection = result.sources.map((s) => ({ url: s.finalUrl, ...detectPromptInjection(s.excerpt) }));
 
     const answer = body.summarize && result.sources.length > 0
-      ? await createResearchAnswer(store, actor, query, result.sources, body.language === "es" ? "es" : "en")
+      ? await createResearchAnswer(store, actor, query, result.sources, language)
       : null;
     return NextResponse.json({ ok: true, query, sources: result.sources, blocked: result.blocked, injection, summary: result.summary, answer, approvalRequired: false, discovery: result.discovery });
   } catch (err) {
