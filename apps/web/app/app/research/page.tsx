@@ -51,7 +51,7 @@ export default function ResearchPage() {
           <textarea id="research-urls" value={urls} onChange={(e) => setUrls(e.target.value)} rows={3} placeholder="https://example.com/article" />
         </details>
         <div className="research-form-footer">
-          <p>{es ? "Sin URL, buscamos en Wikipedia. La pregunta y los extractos pueden enviarse a proveedores externos; no incluyas información privada." : "Without URLs, we search Wikipedia. Your question and excerpts may be sent to external providers; don’t include private information."}</p>
+          <p>{es ? "Buscamos en Wikipedia o en la web si no hay fuentes disponibles. La pregunta y los extractos pueden enviarse a proveedores externos; no incluyas información privada." : "We search Wikipedia, or the web if no sources are available. Your question and excerpts may be sent to external providers; don’t include private information."}</p>
           <button className="btn btn-primary research-submit" disabled={busy || !query.trim()}><Search size={16} aria-hidden="true" />{busy ? (es ? "Investigando…" : "Researching…") : (es ? "Investigar" : "Research")}</button>
         </div>
       </form>

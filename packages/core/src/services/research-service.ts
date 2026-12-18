@@ -119,6 +119,34 @@ export async function searchWikipedia(query: string, language: "en" | "es", opts
     ? [`https://${host}/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`] : []).slice(0, 5);
 }
 
+/** Discover public pages via DuckDuckGo Lite; search snippets are never treated as sources. */
+export async function searchWeb(query: string, opts: ResearchOptions = {}): Promise<string[]> {
+  if (findSecrets(query).length) throw new CletusError(ErrorCodes.RESTRICTED_SECRET_BLOCKED, "Remove secrets from the search query before searching the web", 400);
+  const cleaned = minimizeText(query).text.trim();
+  if (!cleaned || cleaned.length > 500) throw new CletusError(ErrorCodes.VALIDATION, "Search query must be between 1 and 500 characters", 400);
+  const url = new URL("https://lite.duckduckgo.com/lite/");
+  url.search = new URLSearchParams({ q: cleaned }).toString();
+  const res = await fetchWithPolicy(url.toString(), { ...opts, maxBytes: 1_000_000, timeoutMs: 10_000, headers: { ...opts.headers, accept: "text/html" } });
+  if (!res.ok) throw new CletusError(ErrorCodes.VALIDATION, "Web search is unavailable. Try again or enter source URLs.", 502);
+  const urls: string[] = [];
+  // Lite's organic result links have class=result-link; ignore ads and search UI links.
+  for (const match of res.body.matchAll(/<a\b([^>]*class\s*=\s*["'][^"']*\bresult-link\b[^"']*["'][^>]*)>/gi)) {
+    const href = match[1].match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (!href) continue;
+    let target: URL;
+    try { target = new URL(decodeEntities(href), url); } catch { continue; }
+    if (target.hostname === "duckduckgo.com" || target.hostname.endsWith(".duckduckgo.com")) {
+      const destination = target.searchParams.get("uddg");
+      if (!destination) continue;
+      try { target = new URL(destination); } catch { continue; }
+    }
+    if (!validateOutboundUrl(target.toString(), { allowedDomains: opts.allowedDomains }).ok) continue;
+    if (!urls.includes(target.toString())) urls.push(target.toString());
+    if (urls.length >= 5) break;
+  }
+  return urls;
+}
+
 function relevantExcerpt(text: string, query: string): string {
   const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])].slice(0, 15);
   const paragraphs = text.split(/\n+/).map((p) => p.trim()).filter((p) => p.length >= 40);
