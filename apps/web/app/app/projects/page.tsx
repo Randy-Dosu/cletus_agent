@@ -21,7 +21,9 @@ const COLUMNS: Array<{ key: string; label: string }> = [
   { key: "queued", label: "Queued" },
   { key: "running", label: "Running" },
   { key: "paused", label: "Paused" },
-  { key: "done", label: "Done" },
+  { key: "completed", label: "Completed" },
+  { key: "partially_completed", label: "Partially completed" },
+  { key: "failed", label: "Failed" },
   { key: "cancelled", label: "Cancelled" },
 ];
 
@@ -32,6 +34,8 @@ export default function ProjectsPage() {
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [projectKind, setProjectKind] = useState("general");
+  const [githubRepoUrl, setGithubRepoUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [members, setMembers] = useState<Array<{ userId: string; displayName: string | null }>>([]);
@@ -63,12 +67,12 @@ export default function ProjectsPage() {
     setError(null);
     const res = await fetch("/api/projects", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, description, memberIds: memberIds.length ? memberIds : undefined }),
+      body: JSON.stringify({ name, description, projectKind, githubRepoUrl, memberIds: memberIds.length ? memberIds : undefined }),
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { setError(data?.error?.message || pageLabel("Could not create project", lang)); return; }
-    setName(""); setDescription(""); setMemberIds([]);
+    setName(""); setDescription(""); setMemberIds([]); setProjectKind("general"); setGithubRepoUrl("");
     loadProjects();
     if (data.project?.id) openBoard(data.project.id);
   }
@@ -112,6 +116,8 @@ export default function ProjectsPage() {
                 <div className="field grow"><label htmlFor="p-name">{pageLabel("Name", lang)}</label><input id="p-name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
                 <div className="field grow"><label htmlFor="p-desc">{pageLabel("Description", lang)}</label><input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
               </div>
+              <div className="field"><label htmlFor="project-kind">{lang === "es" ? "Tipo de proyecto" : "Project type"}</label><select id="project-kind" value={projectKind} onChange={(e) => setProjectKind(e.target.value)}><option value="general">{lang === "es" ? "General" : "General"}</option><option value="software">{lang === "es" ? "Ingeniería de software" : "Software engineering"}</option></select></div>
+              {projectKind === "software" && <div className="field"><label htmlFor="project-repo">{lang === "es" ? "URL del repositorio de GitHub" : "GitHub repository URL"}</label><input id="project-repo" type="url" required value={githubRepoUrl} onChange={(e) => setGithubRepoUrl(e.target.value)} placeholder="https://github.com/owner/repository" /><p className="tiny muted">{lang === "es" ? "Para repositorios privados, conecta GitHub en Integraciones." : "For a private repository, connect GitHub in Integrations. Repository content is read only when you request a review."}</p></div>}
               {members.length > 1 && (
                 <div className="row small" style={{ gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
                   <span className="muted">{pageLabel("Add members:", lang)}</span>
@@ -165,9 +171,10 @@ export default function ProjectsPage() {
 
           <ProjectCoach key={board.project.id} projectId={board.project.id} onTaskAdded={() => openBoard(board.project.id)} />
           <h3>{lang === "es" ? "Tablero de tareas" : "Task board"}</h3>
+          <p className="small muted">{lang === "es" ? `${board.tasks.filter((t) => ["completed", "done"].includes(t.status)).length} de ${board.tasks.length} tareas completadas` : `${board.tasks.filter((t) => ["completed", "done"].includes(t.status)).length} of ${board.tasks.length} tasks completed`}</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
             {COLUMNS.map((col) => {
-              const tasks = board.tasks.filter((t) => (t.status || "draft") === col.key);
+              const tasks = board.tasks.filter((t) => (t.status === "done" ? "completed" : (t.status || "draft")) === col.key);
               return (
                 <div key={col.key} className="card" style={{ minHeight: 100 }}>
                   <div className="row between" style={{ marginBottom: 8 }}>
@@ -186,7 +193,7 @@ export default function ProjectsPage() {
                       <div style={{ marginTop: 6 }}>
                         <select
                           className="tiny"
-                          value={t.status}
+                          value={t.status === "done" ? "completed" : t.status}
                           onChange={(e) => moveTask(t.id, e.target.value)}
                           aria-label={`Move ${t.title}`}
                         >

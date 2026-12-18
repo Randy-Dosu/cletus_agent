@@ -12,3 +12,7 @@
 .project-note pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:13px; }
 .project-coach-error { grid-column:1/-1; }
 @media(max-width:700px) { .project-coach-grid { grid-template-columns:minmax(0,1fr); } }
+
+.project-side select { width:100%; }
+.project-coach .project-repo-toggle { display:flex; align-items:center; gap:8px; }
+.project-coach .project-repo-toggle input { width:auto; }
