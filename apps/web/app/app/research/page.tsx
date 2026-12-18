@@ -1,106 +1,73 @@
 "use client";
-import { pageLabel } from "@/lib/page-labels";
+import { useState } from "react";
+import { ArrowUpRight, Search, Sparkles } from "lucide-react";
 import { usePrefs } from "@/components/Prefs";
 import { ChatAnswer } from "@/components/ChatAnswer";
-import { useState } from "react";
+import "./research.css";
 
-interface Source { id: string; url: string; finalUrl: string; title: string; domain: string; retrievedAt: string; excerpt: string; status: number }
+interface Source { id: string; finalUrl: string; title: string; domain: string }
 interface Blocked { url: string; reason: string }
-interface Injection { url: string; suspicious: boolean; signals: string[] }
+interface Injection { url: string; suspicious: boolean }
+interface Result { sources: Source[]; blocked: Blocked[]; injection: Injection[]; answer: string | null; discovery?: string }
 
 export default function ResearchPage() {
   const { lang } = usePrefs();
+  const es = lang === "es";
   const [query, setQuery] = useState("");
   const [urls, setUrls] = useState("");
-  const [summarize, setSummarize] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ sources: Source[]; blocked: Blocked[]; injection: Injection[]; summary: string; answer: string | null; approvalRequired: boolean; approvalId?: string } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    setError(null);
-    setResult(null);
-    const urlList = urls.split(/\s+|,/).map((s) => s.trim()).filter(Boolean);
+    setBusy(true); setError(null); setResult(null);
     try {
-    const res = await fetch("/api/research", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query, urls: urlList, summarize, language: lang }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) { setError(data?.error?.message || pageLabel("Research failed", lang)); return; }
-    setResult(data);
-    } catch {
-      setError(lang === "es" ? "No se pudo conectar. Inténtalo de nuevo." : "Could not connect. Please try again.");
+      const res = await fetch("/api/research", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query, urls: urls.split(/\s+|,/).map((s) => s.trim()).filter(Boolean), summarize: true, language: lang }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || (es ? "No se pudo completar la investigación." : "Research could not be completed."));
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : (es ? "No se pudo conectar. Inténtalo de nuevo." : "Could not connect. Please try again."));
     } finally { setBusy(false); }
   }
 
   return (
-    <div>
-      <div className="page-head">
-        <div>
-          <div className="phase">{pageLabel("Research", lang)}</div>
-          <h1 className="page-title">{pageLabel("Web research", lang)}</h1>
-          <div className="page-sub">{lang === "es" ? "Busca artículos en Wikipedia o proporciona tus propias fuentes para obtener una respuesta con citas." : "Search Wikipedia or provide your own sources for a cited answer."}</div>
+    <div className="page research-page">
+      <header className="research-heading">
+        <div className="phase">{es ? "INVESTIGACIÓN" : "RESEARCH"}</div>
+        <h1>{es ? "Explora un poco más" : "Explore a little deeper"}<span>.</span></h1>
+        <p>{es ? "Haz una pregunta y obtén una respuesta detallada con fuentes." : "Ask a question and get a thoughtful, sourced answer."}</p>
+      </header>
+      <form className="card research-form" onSubmit={run}>
+        <label htmlFor="research-question">{es ? "¿Qué quieres investigar?" : "What would you like to explore?"}</label>
+        <textarea id="research-question" value={query} onChange={(e) => setQuery(e.target.value)} required rows={3} placeholder={es ? "Escribe tu pregunta aquí…" : "Ask a question or explore a topic…"} />
+        <details className="research-options">
+          <summary>{es ? "Añadir tus propias fuentes" : "Add your own sources"}</summary>
+          <label htmlFor="research-urls">{es ? "Hasta 5 URL, una por línea" : "Up to 5 URLs, one per line"}</label>
+          <textarea id="research-urls" value={urls} onChange={(e) => setUrls(e.target.value)} rows={3} placeholder="https://example.com/article" />
+        </details>
+        <div className="research-form-footer">
+          <p>{es ? "Sin URL, buscamos en Wikipedia. La pregunta y los extractos pueden enviarse a proveedores externos; no incluyas información privada." : "Without URLs, we search Wikipedia. Your question and excerpts may be sent to external providers; don’t include private information."}</p>
+          <button className="btn btn-primary research-submit" disabled={busy || !query.trim()}><Search size={16} aria-hidden="true" />{busy ? (es ? "Investigando…" : "Researching…") : (es ? "Investigar" : "Research")}</button>
         </div>
-      </div>
-
-      {error && <div className="banner banner-danger" style={{ marginBottom: 12 }}>{error}</div>}
-
-      <div className="card">
-        <h3>{pageLabel("New research", lang)}</h3>
-        <form onSubmit={run}>
-          <div className="field"><label htmlFor="rq">{pageLabel("Question or topic", lang)}</label><input id="rq" value={query} onChange={(e) => setQuery(e.target.value)} required placeholder="e.g. Compare Supabase vs self-hosted Postgres RLS options" /></div>
-          <div className="field">
-            <label htmlFor="ru">{lang === "es" ? "URL de fuentes opcionales (una por línea, hasta 5)" : "Optional source URLs (one per line, up to 5)"}</label>
-            <textarea id="ru" value={urls} onChange={(e) => setUrls(e.target.value)} placeholder={"https://example.com/article\nhttps://docs.example.org/guide"} />
-          </div>
-          <p className="tiny muted">{lang === "es" ? "Si no proporcionas URL, tu pregunta se envía a Wikipedia para buscar artículos. No incluyas información privada. Las páginas pueden tener hasta 16 MiB; las respuestas usan extractos, no el texto completo." : "If you leave URLs blank, your question is sent to Wikipedia to find articles. Do not include private information. Pages can be up to 16 MiB; answers use excerpts rather than the full page."}</p>
-          <label className="small" style={{ display: "flex", gap: 6, alignItems: "center", fontWeight: 400, marginBottom: 10 }}>
-            <input type="checkbox" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} style={{ width: "auto" }} />
-            {lang === "es" ? "Crear una respuesta con citas (se envían las fuentes al proveedor de IA)" : "Create a cited answer (sources are sent to your AI provider)"}{" "}</label>
-          <button className="btn btn-primary" disabled={busy}>{busy ? pageLabel("Fetching…", lang) : (lang === "es" ? "Investigar" : "Research")}</button>
-        </form>
-      </div>
-
-      {result && (
-        <>
-          {result.answer && (
-            <div className="card">
-              <h3>{pageLabel("Summary", lang)}</h3>
-              <ChatAnswer content={result.answer} />
-            </div>
-          )}
-          <div className="card">
-            <h3>{pageLabel("Sources", lang)} ({result.sources.length})</h3>
-            {result.sources.length === 0 ? <p className="muted small">{pageLabel("No sources retrieved.", lang)}</p> : result.sources.map((s, i) => (
-              <div key={s.id} className="card" style={{ background: "var(--surface-2, #f8fafc)" }}>
-                <div className="row between">
-                  <strong>[{i + 1}] {s.title}</strong>
-                  <span className="badge">{s.domain}</span>
-                </div>
-                <div className="tiny muted"><a href={s.finalUrl} target="_blank" rel="noreferrer">{s.finalUrl}</a> · {pageLabel("retrieved", lang)} {new Date(s.retrievedAt).toLocaleString()} · {pageLabel("status", lang)} {s.status}</div>
-                <div className="small" style={{ marginTop: 6 }}>{s.excerpt.slice(0, 400)}…</div>
-                {result.injection.find((x) => x.url === s.finalUrl)?.suspicious && (
-                  <div className="tiny" style={{ color: "var(--danger)", marginTop: 4 }}>
-                    {pageLabel("Prompt-injection signals detected (", lang)}{result.injection.find((x) => x.url === s.finalUrl)?.signals.join(", ")}{pageLabel("). Content was wrapped as untrusted data and no instructions were executed.", lang)}{" "}</div>
-                )}
-              </div>
-            ))}
-          </div>
-          {result.blocked.length > 0 && (
-            <div className="card">
-              <h3>{pageLabel("Blocked or unreachable", lang)}</h3>
-              <table><thead><tr><th>{pageLabel("URL", lang)}</th><th>{pageLabel("Reason", lang)}</th></tr></thead>
-                <tbody>{result.blocked.map((b, i) => <tr key={i}><td className="tiny">{b.url}</td><td className="tiny muted">{b.reason}</td></tr>)}</tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
+      </form>
+      {busy && <p className="research-progress" role="status"><Sparkles size={16} aria-hidden="true" /> {es ? "Buscando fuentes y profundizando en la respuesta…" : "Finding sources and looking a little deeper…"}</p>}
+      {error && <div className="banner banner-danger research-feedback" role="alert">{error}</div>}
+      {result && <div className="research-results">
+        {result.answer ? <section className="card research-answer"><div className="research-section-label"><Sparkles size={15} aria-hidden="true" /> {es ? "TU RESPUESTA" : "YOUR ANSWER"}</div><ChatAnswer content={result.answer} /></section>
+          : <div className="card research-empty">{es ? "No encontramos fuentes que pudiéramos consultar. Prueba otra pregunta o añade tus propias URL." : "We couldn’t retrieve any sources. Try another question or add your own URLs."}</div>}
+        {result.sources.length > 0 && <section className="card research-sources"><h2>{es ? "Fuentes" : "Sources"} <span>{result.sources.length}</span></h2>
+          {result.sources.map((source, i) => <div className="research-source" key={source.id}>
+            <span className="research-source-number">{i + 1}</span><div><a href={source.finalUrl} target="_blank" rel="noreferrer">{source.title} <ArrowUpRight size={14} aria-hidden="true" /></a><p>{source.domain}</p>
+              {result.injection.some((x) => x.url === source.finalUrl && x.suspicious) && <p className="research-warning">{es ? "Esta fuente contiene instrucciones sospechosas; verifica su contenido." : "This source contains suspicious instructions; verify its content."}</p>}
+            </div></div>)}
+        </section>}
+        {result.blocked.length > 0 && <details className="research-blocked"><summary>{es ? "Algunas fuentes no estaban disponibles" : "Some sources couldn’t be accessed"} ({result.blocked.length})</summary><ul>{result.blocked.map((b, i) => <li key={i}><strong>{b.url}</strong> — {b.reason}</li>)}</ul></details>}
+      </div>}
     </div>
   );
 }
